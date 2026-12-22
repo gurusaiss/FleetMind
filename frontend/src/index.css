@@ -55,6 +55,15 @@
   font-family: 'Inter', sans-serif;
 }
 
+.fm-osm-tiles-dark {
+  filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.94) saturate(0.7);
+}
+
+.fm-pin-icon {
+  background: transparent;
+  border: none;
+}
+
 *::-webkit-scrollbar {
   width: 7px;
   height: 7px;

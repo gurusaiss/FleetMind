@@ -137,10 +137,7 @@ export const RouteMap: React.FC<Props> = ({
     return pts;
   }, [depots, shipments, routes]);
 
-  const tileUrl =
-    mapStyle === 'dark'
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   return (
     <div className="relative h-[490px] sm:h-[530px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1424]">
@@ -149,6 +146,7 @@ export const RouteMap: React.FC<Props> = ({
           key={mapStyle}
           attribution='&copy; OpenStreetMap contributors'
           url={tileUrl}
+          className={mapStyle === 'dark' ? 'fm-osm-tiles-dark' : ''}
         />
 
         <MapController points={allPoints} />
