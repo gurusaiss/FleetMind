@@ -212,25 +212,62 @@
 }
 
 /* ===========================================================
-   Diagonal Corner-to-Corner Highway (Login / Sign Up)
+   Card-Scoped Diagonal Highway (Inside Login / Sign Up Card)
    =========================================================== */
-.fm-diag-highway {
+.fm-card-diag-highway {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 155vmax;
-  transform: translate(-50%, -50%) rotate(28deg);
+  width: 175%;
+  transform: translate(-50%, -50%) rotate(42deg);
   pointer-events: none;
 }
-.fm-diag-road {
+.fm-card-diag-road {
   position: relative;
-  height: 150px;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(17, 24, 39, 0.88) 50%, rgba(15, 23, 42, 0.72) 100%);
-  border-top: 1px solid rgba(52, 211, 153, 0.25);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-  box-shadow: 0 0 80px rgba(16, 185, 129, 0.1);
+  height: 112px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.8) 0%, rgba(17, 24, 39, 0.94) 50%, rgba(15, 23, 42, 0.8) 100%);
+  border-top: 1px solid rgba(52, 211, 153, 0.35);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 0 42px rgba(16, 185, 129, 0.14);
   overflow: hidden;
 }
+.fm-card-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50px;
+}
+.fm-card-lane-fwd { top: 4px; }
+.fm-card-lane-rev { bottom: 4px; }
+.fm-card-truck-fwd,
+.fm-card-truck-rev {
+  position: absolute;
+  top: 1px;
+  will-change: transform;
+}
+.fm-card-truck-fwd {
+  left: -130px;
+  animation: fm-card-drive-right 10.5s linear infinite;
+}
+.fm-card-truck-rev {
+  right: -130px;
+  animation: fm-card-drive-left 11.2s linear infinite;
+}
+.fm-card-delay-1 { animation-delay: -3.6s; }
+.fm-card-delay-2 { animation-delay: -7.2s; }
+@keyframes fm-card-drive-right {
+  0% { transform: translateX(0); opacity: 0; }
+  8% { opacity: 0.95; }
+  90% { opacity: 0.95; }
+  100% { transform: translateX(920px); opacity: 0; }
+}
+@keyframes fm-card-drive-left {
+  0% { transform: translateX(0); opacity: 0; }
+  8% { opacity: 0.95; }
+  90% { opacity: 0.95; }
+  100% { transform: translateX(-920px); opacity: 0; }
+}
+
 .fm-diag-rail {
   position: absolute;
   left: 0;
@@ -259,47 +296,7 @@
   from { background-position-x: 0; }
   to { background-position-x: -56px; }
 }
-.fm-diag-lane {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 68px;
-}
-.fm-diag-lane-forward {
-  top: 6px;
-}
-.fm-diag-lane-reverse {
-  bottom: 6px;
-}
-.fm-diag-truck-fwd,
-.fm-diag-truck-rev {
-  position: absolute;
-  top: 2px;
-  will-change: transform;
-}
-.fm-diag-truck-fwd {
-  left: -200px;
-  animation: fm-drive-right 18s linear infinite;
-}
-.fm-diag-truck-rev {
-  right: -200px;
-  animation: fm-drive-left 19s linear infinite;
-}
 .fm-delay-0 { animation-delay: 0s; }
-.fm-delay-1 { animation-delay: -6.2s; }
-.fm-delay-2 { animation-delay: -12.4s; }
-@keyframes fm-drive-right {
-  0% { transform: translateX(0); opacity: 0; }
-  4% { opacity: 0.92; }
-  94% { opacity: 0.92; }
-  100% { transform: translateX(175vmax); opacity: 0; }
-}
-@keyframes fm-drive-left {
-  0% { transform: translateX(0); opacity: 0; }
-  4% { opacity: 0.9; }
-  94% { opacity: 0.9; }
-  100% { transform: translateX(-175vmax); opacity: 0; }
-}
 
 /* ===========================================================
    Opening Story: 4-Truck Animated Routes, Phone Zoom & SOS
