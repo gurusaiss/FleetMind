@@ -648,114 +648,110 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#080c15] text-slate-50">
-      {/* Sidebar */}
-      <aside className="w-60 shrink-0 bg-[#0e1422] border-r border-slate-800/80 hidden md:flex flex-col">
-        <div className="px-5 py-5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#06210f] font-black text-lg">
-            FM
-          </div>
-          <div>
-            <div className="font-extrabold text-base text-white">FleetMind</div>
-            <div className="text-[11px] font-bold text-emerald-400">{user.badge} VIEW</div>
-          </div>
-        </div>
-
-        <nav className="flex-1 px-3 space-y-1">
-          {navItems.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => setTab(n.id)}
-              className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition ${
-                tab === n.id
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                  : 'text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent'
-              }`}
-            >
-              {n.icon}
-              <span>{n.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <div className="p-4 border-t border-slate-800/80 space-y-2.5">
-          <div className="bg-[#080c15] border border-slate-800 rounded-xl px-3 py-2.5">
-            <div className="text-xs font-bold text-white">{user.name}</div>
-            <div className="text-[10px] text-slate-400">{user.email}</div>
-          </div>
-          <div className="flex gap-2">
-            {user.role === 'admin' && (
-              <button
-                onClick={async () => {
-                  await apiPost('/api/demo/reset');
-                  await loadState();
-                  setSimResult(null);
-                  localStorage.removeItem('fm_delivered_ids');
-                  setDeliveredIds([]);
-                  notify('Sample data reset');
-                }}
-                className="flex-1 py-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center gap-1"
-              >
-                <RefreshCw className="w-3 h-3" /> Reset
-              </button>
-            )}
-            <button
-              onClick={handleLogout}
-              className="flex-1 py-2 rounded-xl text-[11px] font-bold bg-red-500/15 hover:bg-red-500/25 text-red-300 flex items-center justify-center gap-1"
-            >
-              <LogOut className="w-3 h-3" /> Switch Role
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content */}
+    <div className="min-h-screen flex flex-col bg-[#080c15] text-slate-50">
+      {/* SLEEK FULL-WIDTH TOP COMMAND BAR (No Generic Left Sidebar!) */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 bg-[#080c15]/95 backdrop-blur border-b border-slate-800/80 px-5 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <h1 className="font-extrabold text-lg text-white">
-              {navItems.find((n) => n.id === tab)?.label}
-            </h1>
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Live • {clock}
-            </span>
-            {user.role === 'admin' && activePlan && (
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${activePlan.optimized.validation.passed ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>
-                <ShieldCheck className="w-4 h-4" />
-                {activePlan.optimized.validation.passed ? 'All Limits Safe' : 'Check Needed'}
+        <header className="sticky top-0 z-30 bg-[#090f1d]/90 backdrop-blur-xl border-b border-slate-800/80 px-4 sm:px-7 py-3">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            {/* Brand + Role Badge */}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setTab(DEFAULT_TAB_BY_ROLE[user.role])}
+                className="flex items-center gap-2.5 group"
+              >
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#052214] font-black text-sm shadow-lg shadow-emerald-500/25 group-hover:scale-105 transition">
+                  FM
+                </div>
+                <div className="text-left">
+                  <div className="font-black text-base tracking-tight text-white leading-none">
+                    FLEET<span className="text-emerald-400">MIND</span>
+                  </div>
+                  <div className="text-[10px] font-bold text-emerald-300/90 tracking-widest mt-0.5">{user.badge}</div>
+                </div>
+              </button>
+
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/90 border border-slate-800 text-slate-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                {clock}
               </span>
-            )}
+
+              {user.role === 'admin' && activePlan && (
+                <span className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${activePlan.optimized.validation.passed ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : 'bg-red-500/15 border-red-500/35 text-red-300'}`}>
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  {activePlan.optimized.validation.passed ? 'All Limits Safe' : 'Check Needed'}
+                </span>
+              )}
+            </div>
+
+            {/* Right Actions */}
+            <div className="flex items-center gap-2">
+              {user.role === 'admin' && latest && (
+                <button
+                  onClick={handleExportCsv}
+                  className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 hover:bg-slate-700 hover:border-emerald-500/40 border border-slate-700/70 text-slate-200 flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Excel</span>
+                </button>
+              )}
+              {user.role === 'admin' && (
+                <button
+                  onClick={handlePlanRoutes}
+                  disabled={loading}
+                  className="fm-btn-shimmer px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-[#052214] flex items-center gap-2 shadow-lg shadow-emerald-500/25"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  {loading ? 'Planning...' : 'Plan Routes'}
+                </button>
+              )}
+              {user.role === 'admin' && (
+                <button
+                  onClick={async () => {
+                    await apiPost('/api/demo/reset');
+                    await loadState();
+                    setSimResult(null);
+                    localStorage.removeItem('fm_delivered_ids');
+                    setDeliveredIds([]);
+                    notify('Sample data reset');
+                  }}
+                  title="Reset sample data"
+                  className="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/70 text-slate-300"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                onClick={handleLogout}
+                className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 flex items-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Switch Role</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {user.role === 'admin' && latest && (
-              <button onClick={handleExportCsv} className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center gap-1.5">
-                <Download className="w-4 h-4" /> Excel
-              </button>
-            )}
-            {user.role === 'admin' && (
-              <button onClick={handlePlanRoutes} disabled={loading} className="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-[#06210f] flex items-center gap-2 shadow-lg shadow-emerald-500/20">
-                <Play className="w-4 h-4 fill-current" />
-                {loading ? 'Planning...' : 'Plan Today’s Routes'}
-              </button>
-            )}
-            <button onClick={handleLogout} className="md:hidden px-3 py-2 rounded-xl text-xs font-bold bg-red-500/15 text-red-300">
-              Logout
-            </button>
+          {/* Horizontal Floating Pill Navigation Strip (replaces left sidebar) */}
+          <div className="max-w-7xl mx-auto mt-3 pt-2.5 border-t border-slate-800/60 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {navItems.map((n) => {
+              const active = tab === n.id;
+              return (
+                <button
+                  key={n.id}
+                  onClick={() => setTab(n.id)}
+                  className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-2 border transition ${
+                    active
+                      ? 'bg-emerald-500 text-[#052214] border-emerald-400 fm-nav-pill-active'
+                      : 'bg-[#0e1526]/80 text-slate-300 border-slate-800 hover:border-emerald-500/45 hover:text-white hover:bg-[#131d33]'
+                  }`}
+                >
+                  {n.icon}
+                  <span>{n.label}</span>
+                </button>
+              );
+            })}
           </div>
         </header>
 
-        {/* Mobile Tabs */}
-        <div className="md:hidden flex overflow-x-auto gap-2 px-4 py-2.5 border-b border-slate-800 bg-[#0e1422]">
-          {navItems.map((n) => (
-            <button key={n.id} onClick={() => setTab(n.id)} className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 ${tab === n.id ? 'bg-emerald-500 text-[#06210f]' : 'bg-slate-800 text-slate-300'}`}>
-              {n.icon} {n.label}
-            </button>
-          ))}
-        </div>
-
-        <main key={tab} className="flex-1 px-5 sm:px-7 py-6 space-y-6 overflow-y-auto animate-view">
+        <main key={tab} className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-7 py-6 space-y-6 overflow-y-auto animate-view">
           {backendError && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 text-sm text-red-200 flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 shrink-0" /> {backendError}
@@ -920,6 +916,73 @@ export default function App() {
                 <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="Total Distance" value={activePlan ? `${activePlan.optimized.metrics.total_distance_km} km` : '—'} hint={activePlan ? `${activePlan.comparison.pct_dist_saved}% shorter` : 'Tap Plan Routes'} />
                 <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="Cost Per Shop" value={activePlan ? `₹${Math.round(activePlan.optimized.metrics.cost_per_delivery_inr)}` : '—'} hint={activePlan ? `Old: ₹${Math.round(activePlan.baseline.metrics.cost_per_delivery_inr)}` : 'Fuel + truck cost'} />
                 <BigTile icon={<CheckCircle2 className="w-6 h-6 text-teal-400" />} label="Truck Fullness" value={activePlan ? `${activePlan.optimized.metrics.weight_utilization_pct}%` : '—'} hint={activePlan ? `Old: ${activePlan.baseline.metrics.weight_utilization_pct}%` : 'Less empty space'} />
+              </div>
+
+              {/* Guided 4-Step Sequential Workflow (Input -> Plan & Map -> Dispatch -> SOS & Network) */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-emerald-400" /> How It Works — Step by Step
+                  </h3>
+                  <span className="text-xs text-slate-400">Tap any step to edit inputs or view details</span>
+                </div>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <button
+                    onClick={() => setTab('setup')}
+                    className="card-3d text-left p-5 rounded-2xl bg-[#101624] border border-slate-800 hover:border-emerald-500/50 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-black tracking-wider">STEP 1</span>
+                      <Warehouse className="w-4 h-4 text-emerald-400" />
+                    </div>
+                    <div className="font-extrabold text-base text-white">Inputs &amp; Edit Data</div>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      {depots.length} Hubs • {vehicles.length} Trucks • {shipments.length} Orders. Add, edit, or upload CSV.
+                    </p>
+                  </button>
+
+                  <button
+                    onClick={() => setTab('map')}
+                    className="card-3d text-left p-5 rounded-2xl bg-[#101624] border border-slate-800 hover:border-sky-500/50 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px] font-black tracking-wider">STEP 2</span>
+                      <MapPin className="w-4 h-4 text-sky-400" />
+                    </div>
+                    <div className="font-extrabold text-base text-white">Routes &amp; Map</div>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Compare old vs smart routes, truck loads &amp; live road paths.
+                    </p>
+                  </button>
+
+                  <button
+                    onClick={() => setTab('drivers')}
+                    className="card-3d text-left p-5 rounded-2xl bg-[#101624] border border-slate-800 hover:border-amber-500/50 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[10px] font-black tracking-wider">STEP 3</span>
+                      <MessageCircle className="w-4 h-4 text-amber-400" />
+                    </div>
+                    <div className="font-extrabold text-base text-white">Dispatch Drivers</div>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Send Telugu / English stop lists via WhatsApp &amp; track settlement.
+                    </p>
+                  </button>
+
+                  <button
+                    onClick={() => setTab('nearby')}
+                    className="card-3d text-left p-5 rounded-2xl bg-[#101624] border border-slate-800 hover:border-rose-500/50 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[10px] font-black tracking-wider">STEP 4</span>
+                      <AlertTriangle className="w-4 h-4 text-rose-400" />
+                    </div>
+                    <div className="font-extrabold text-base text-white">SOS &amp; Rescue</div>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Offline SOS beacon, SMS fallback, nearby trucks &amp; agent board.
+                    </p>
+                  </button>
+                </div>
               </div>
 
               {activePlan && (
@@ -1459,7 +1522,11 @@ export default function App() {
         </main>
       </div>
 
-      {toast && <div className="fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl bg-emerald-500 text-[#06210f] font-bold text-sm shadow-2xl">{toast}</div>}
+      {toast && (
+        <div className="fm-toast-pop fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-[#041d11] font-extrabold text-sm shadow-[0_12px_36px_rgba(16,185,129,0.45)] flex items-center gap-2 border border-emerald-200/60">
+          <Sparkles className="w-4 h-4 shrink-0" /> {toast}
+        </div>
+      )}
     </div>
   );
 }
