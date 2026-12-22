@@ -24,8 +24,21 @@
   }
 }
 
+@keyframes routeDash {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
 .animate-view {
   animation: fadeSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fm-route-flow {
+  animation: routeDash 1.4s linear infinite;
 }
 
 .card-hover {
@@ -40,4 +53,18 @@
 .leaflet-container {
   background: #0d1424;
   font-family: 'Inter', sans-serif;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
 }
