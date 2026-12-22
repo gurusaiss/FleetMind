@@ -39,6 +39,7 @@ import {
 import { apiDelete, apiDownloadZip, apiGet, apiPost, apiUpload } from './api';
 import { CardBoundaryTrucks } from './components/CardBoundaryTrucks';
 import { LogisticsScene } from './components/LogisticsScene';
+import { OfflineSosPanel } from './components/OfflineSosPanel';
 import { OpeningStory } from './components/OpeningStory';
 import { RouteMap } from './components/RouteMap';
 import type {
@@ -1117,6 +1118,13 @@ export default function App() {
 
               {(hubView === 'sos' || user.role === 'driver') && (
                 <div className="space-y-4">
+                  <OfflineSosPanel
+                    vehicleId={user.vehicleId || 'V-01'}
+                    defaultLat={sosForm.breakdown_lat}
+                    defaultLon={sosForm.breakdown_lon}
+                    defaultNote={sosForm.location_note}
+                    onNotify={notify}
+                  />
                   <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-5 flex flex-wrap items-end gap-3">
                     <div className="flex-1 min-w-[200px]">
                       <label className="block text-xs font-bold text-red-200 mb-1">Where did the truck stop?</label>
