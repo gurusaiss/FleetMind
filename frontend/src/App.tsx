@@ -59,7 +59,8 @@ type Tab =
   | 'files'
   | 'my_route'
   | 'book_truck'
-  | 'find_trucks';
+  | 'find_trucks'
+  | 'ops';
 
 interface AuthUser {
   role: Role;
@@ -194,6 +195,15 @@ export default function App() {
   const [benchResults, setBenchResults] = useState<BenchmarkResult[]>([]);
   const [benchLoading, setBenchLoading] = useState(false);
 
+  // Phase 2 & 3 Ops: Settlements, Road Alerts & Mechanics
+  const [settlements, setSettlements] = useState<any[]>([]);
+  const [roadAlerts, setRoadAlerts] = useState<any[]>([]);
+  const [mechanics, setMechanics] = useState<any[]>([]);
+  const [opsView, setOpsView] = useState<'settlement' | 'alerts' | 'mechanics'>('settlement');
+  const [newSettle, setNewSettle] = useState({ vehicle_id: 'V-01', driver_name: 'Ramesh Naidu', delivered_count: 6, returned_count: 1, cash_due_inr: 4500, cash_collected_inr: 4500, note: '' });
+  const [newAlert, setNewAlert] = useState({ title: '', area: 'NAD Junction', severity: 'Medium' });
+  const [newMech, setNewMech] = useState({ name: '', area: 'Autonagar', specialty: 'Engine / Tyre / Breakdown', phone: '' });
+
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 3200);
@@ -223,6 +233,14 @@ export default function App() {
       const mp = await apiGet<any>('/api/marketplace');
       setAgentsList(mp.agents || []);
       setListings(mp.listings || []);
+      try {
+        const ops = await apiGet<any>('/api/ops');
+        setSettlements(ops.settlements || []);
+        setRoadAlerts(ops.alerts || []);
+        setMechanics(ops.mechanics || []);
+      } catch {
+        // Older backend instance without /api/ops
+      }
       setBackendError('');
     } catch {
       setBackendError('Server is offline. Start the FleetMind backend to sync live routes.');
@@ -382,12 +400,14 @@ export default function App() {
       return [
         { id: 'my_route', label: 'My Route', icon: <Navigation className="w-5 h-5" /> },
         { id: 'nearby', label: 'Breakdown SOS', icon: <Wrench className="w-5 h-5" /> },
+        { id: 'ops', label: 'Alerts & Mechanics', icon: <AlertTriangle className="w-5 h-5" /> },
       ];
     }
     if (user.role === 'agent') {
       return [
         { id: 'nearby', label: 'Truck & Load Board', icon: <Truck className="w-5 h-5" /> },
         { id: 'map', label: 'Vizag Map', icon: <MapPin className="w-5 h-5" /> },
+        { id: 'ops', label: 'Alerts & Mechanics', icon: <AlertTriangle className="w-5 h-5" /> },
       ];
     }
     if (user.role === 'customer') {
@@ -401,6 +421,7 @@ export default function App() {
       { id: 'map', label: 'Routes Map', icon: <MapPin className="w-5 h-5" /> },
       { id: 'drivers', label: 'Driver Sheets', icon: <MessageCircle className="w-5 h-5" /> },
       { id: 'nearby', label: 'Agent Hub & SOS', icon: <Truck className="w-5 h-5" /> },
+      { id: 'ops', label: 'Settlement & Alerts', icon: <AlertTriangle className="w-5 h-5" /> },
       { id: 'changes', label: 'Quick Re-Plan', icon: <Zap className="w-5 h-5" /> },
       { id: 'savings', label: 'Cost & Savings', icon: <BarChart3 className="w-5 h-5" /> },
       { id: 'setup', label: 'Orders & Fleet', icon: <Warehouse className="w-5 h-5" /> },
@@ -1006,6 +1027,164 @@ export default function App() {
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* OPS: TRIP SETTLEMENT, ROAD ALERTS & MECHANIC DIRECTORY */}
+          {tab === 'ops' && (
+            <div className="space-y-5">
+              <div className="grid sm:grid-cols-3 gap-3">
+                {user.role === 'admin' && (
+                  <button onClick={() => setOpsView('settlement')} className={`card-hover p-4 rounded-2xl border text-left ${opsView === 'settlement' ? 'bg-emerald-500/15 border-emerald-400' : 'bg-[#101624] border-slate-800'}`}>
+                    <Sparkles className="w-5 h-5 text-emerald-400 mb-1" />
+                    <div className="font-bold text-sm text-white">Trip Settlement</div>
+                    <div className="text-xs text-slate-400">Cash due, collected &amp; returns</div>
+                  </button>
+                )}
+                <button onClick={() => setOpsView('alerts')} className={`card-hover p-4 rounded-2xl border text-left ${opsView === 'alerts' ? 'bg-amber-500/15 border-amber-400' : 'bg-[#101624] border-slate-800'}`}>
+                  <AlertTriangle className="w-5 h-5 text-amber-400 mb-1" />
+                  <div className="font-bold text-sm text-white">Road Alerts</div>
+                  <div className="text-xs text-slate-400">Report blocks, confirm &amp; approve</div>
+                </button>
+                <button onClick={() => setOpsView('mechanics')} className={`card-hover p-4 rounded-2xl border text-left ${opsView === 'mechanics' ? 'bg-sky-500/15 border-sky-400' : 'bg-[#101624] border-slate-800'}`}>
+                  <Wrench className="w-5 h-5 text-sky-400 mb-1" />
+                  <div className="font-bold text-sm text-white">Repair Mechanics</div>
+                  <div className="text-xs text-slate-400">Verified breakdown contacts</div>
+                </button>
+              </div>
+
+              {user.role === 'admin' && opsView === 'settlement' && (
+                <div className="grid lg:grid-cols-12 gap-5">
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const res = await apiPost<any>('/api/ops/settlements', newSettle);
+                      await loadState();
+                      notify(`Saved! Shortage: ₹${res.shortage_inr}`);
+                    }}
+                    className="lg:col-span-4 bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-3 h-fit"
+                  >
+                    <h3 className="font-bold text-base text-white">Record Trip Settlement</h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      <select value={newSettle.vehicle_id} onChange={(e) => { const v = vehicles.find((x) => x.id === e.target.value); setNewSettle({ ...newSettle, vehicle_id: e.target.value, driver_name: v?.driver_name || newSettle.driver_name }); }} className="bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+                        {vehicles.map((v) => <option key={v.id} value={v.id}>{v.id}</option>)}
+                      </select>
+                      <input value={newSettle.driver_name} onChange={(e) => setNewSettle({ ...newSettle, driver_name: e.target.value })} placeholder="Driver" className="bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div><label className="text-[11px] text-slate-400">Delivered</label><input type="number" value={newSettle.delivered_count} onChange={(e) => setNewSettle({ ...newSettle, delivered_count: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+                      <div><label className="text-[11px] text-slate-400">Returned</label><input type="number" value={newSettle.returned_count} onChange={(e) => setNewSettle({ ...newSettle, returned_count: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div><label className="text-[11px] text-slate-400">Cash Due (₹)</label><input type="number" value={newSettle.cash_due_inr} onChange={(e) => setNewSettle({ ...newSettle, cash_due_inr: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+                      <div><label className="text-[11px] text-slate-400">Collected (₹)</label><input type="number" value={newSettle.cash_collected_inr} onChange={(e) => setNewSettle({ ...newSettle, cash_collected_inr: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+                    </div>
+                    <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-emerald-500 text-[#06210f]">Save Settlement</button>
+                  </form>
+
+                  <div className="lg:col-span-8 bg-[#101624] border border-slate-800 rounded-2xl overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Truck</th><th className="p-3.5">Delivered</th><th className="p-3.5">Returned</th><th className="p-3.5">Cash Due</th><th className="p-3.5">Collected</th><th className="p-3.5">Shortage</th></tr></thead>
+                      <tbody>
+                        {settlements.map((s) => (
+                          <tr key={s.id} className="border-t border-slate-800/80">
+                            <td className="p-3.5 font-bold text-white">{s.vehicle_id} • {s.driver_name}</td>
+                            <td className="p-3.5">{s.delivered_count}</td>
+                            <td className="p-3.5">{s.returned_count}</td>
+                            <td className="p-3.5">₹{s.cash_due_inr}</td>
+                            <td className="p-3.5 text-emerald-400 font-bold">₹{s.cash_collected_inr}</td>
+                            <td className={`p-3.5 font-bold ${s.shortage_inr > 0 ? 'text-red-400' : 'text-emerald-400'}`}>₹{s.shortage_inr}</td>
+                          </tr>
+                        ))}
+                        {!settlements.length && <tr><td colSpan={6} className="p-6 text-center text-slate-400">No settlements recorded yet.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {(opsView === 'alerts' || (user.role !== 'admin' && opsView === 'settlement')) && (
+                <div className="grid lg:grid-cols-12 gap-5">
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!newAlert.title.trim()) return notify('Describe the road issue.');
+                      await apiPost('/api/ops/alerts', { ...newAlert, reported_by: user.name });
+                      setNewAlert({ ...newAlert, title: '' });
+                      await loadState();
+                      notify('Road alert reported!');
+                    }}
+                    className="lg:col-span-4 bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-3 h-fit"
+                  >
+                    <h3 className="font-bold text-base text-white">Report Road Issue</h3>
+                    <input value={newAlert.title} onChange={(e) => setNewAlert({ ...newAlert, title: e.target.value })} placeholder="Issue (e.g. Traffic jam / Waterlogging)" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <input value={newAlert.area} onChange={(e) => setNewAlert({ ...newAlert, area: e.target.value })} placeholder="Area (e.g. NAD Junction)" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <select value={newAlert.severity} onChange={(e) => setNewAlert({ ...newAlert, severity: e.target.value })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                      <option>High</option><option>Medium</option><option>Low</option>
+                    </select>
+                    <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-amber-400 text-[#111]">Post Alert</button>
+                  </form>
+
+                  <div className="lg:col-span-8 space-y-3">
+                    {roadAlerts.map((a) => (
+                      <div key={a.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-base text-white">{a.title}</span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${a.approved ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>
+                              {a.approved ? 'Approved' : 'Pending'}
+                            </span>
+                          </div>
+                          <div className="text-xs text-slate-400 mt-0.5">{a.area} • {a.severity} • Reported by {a.reported_by} • <b>{a.confirmations} confirm(s)</b></div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button onClick={async () => { await apiPost(`/api/ops/alerts/${a.id}/confirm`); loadState(); }} className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white">Confirm</button>
+                          {user.role === 'admin' && (
+                            <button onClick={async () => { await apiPost(`/api/ops/alerts/${a.id}/approve`); loadState(); }} className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-[#06210f]">
+                              {a.approved ? 'Unapprove' : 'Approve'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {opsView === 'mechanics' && (
+                <div className="grid lg:grid-cols-12 gap-5">
+                  <div className="lg:col-span-8 grid sm:grid-cols-2 gap-3.5">
+                    {mechanics.map((m) => (
+                      <div key={m.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-2.5">
+                        <div className="font-bold text-base text-white">{m.name}</div>
+                        <div className="text-xs text-slate-400">{m.area} • {m.specialty}</div>
+                        <div className="flex gap-2 pt-1">
+                          <a href={`tel:${m.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center justify-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Call</a>
+                          <a href={`https://wa.me/91${String(m.phone).replace(/\D/g, '').slice(-10)}`} target="_blank" rel="noreferrer" className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f] flex items-center justify-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!newMech.name.trim() || !newMech.phone.trim()) return notify('Enter name and phone.');
+                      await apiPost('/api/ops/mechanics', { ...newMech, consent_shared: true });
+                      setNewMech({ ...newMech, name: '', phone: '' });
+                      await loadState();
+                      notify('Mechanic added!');
+                    }}
+                    className="lg:col-span-4 bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-3 h-fit"
+                  >
+                    <h3 className="font-bold text-base text-white">Add Mechanic</h3>
+                    <input value={newMech.name} onChange={(e) => setNewMech({ ...newMech, name: e.target.value })} placeholder="Shop / Mechanic Name *" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <input value={newMech.area} onChange={(e) => setNewMech({ ...newMech, area: e.target.value })} placeholder="Area" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <input value={newMech.specialty} onChange={(e) => setNewMech({ ...newMech, specialty: e.target.value })} placeholder="Specialty (Tyre, Engine, EV)" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <input value={newMech.phone} onChange={(e) => setNewMech({ ...newMech, phone: e.target.value })} placeholder="Phone (with consent) *" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-sky-500 text-[#06210f]">+ Add Mechanic</button>
+                  </form>
                 </div>
               )}
             </div>

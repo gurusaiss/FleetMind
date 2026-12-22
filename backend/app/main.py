@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from .database import Base, SessionLocal, engine, get_db
-from .models import CostConfig, Depot, LoadListing, OptimizationRun, Shipment, TruckAgent, Vehicle
+from .models import CostConfig, Depot, LoadListing, Mechanic, OptimizationRun, RoadAlert, Shipment, TripSettlement, TruckAgent, Vehicle
 from .seed import seed_demo_data, seed_marketplace_data
 from .services.agents import answer_copilot_question, run_six_agents
 from .services.benchmark import (
@@ -39,6 +39,18 @@ with engine.connect() as _conn:
 with SessionLocal() as _db:
     seed_demo_data(_db, reset=False)
     seed_marketplace_data(_db, reset=False)
+    if _db.query(Mechanic).count() == 0:
+        for _m in [
+            ("MEC-1", "Sri Balaji Diesel Works (SAMPLE)", "Autonagar", "LCV / Heavy Engine & Tow", "9848091001"),
+            ("MEC-2", "NH-16 Highway Tyre & Rescue (SAMPLE)", "Anandapuram", "Punctures / 24x7 Roadside", "9949092002"),
+            ("MEC-3", "Gajuwaka Auto Electricals (SAMPLE)", "Gajuwaka", "Battery / EV / Starter", "9701093003"),
+            ("MEC-4", "Madhurawada QuickFix (SAMPLE)", "Madhurawada", "Mini Truck / Brake / Clutch", "9866094004"),
+        ]:
+            _db.add(Mechanic(id=_m[0], name=_m[1], area=_m[2], specialty=_m[3], phone=_m[4], consent_shared=True, is_demo=True))
+    if _db.query(RoadAlert).count() == 0:
+        _db.add(RoadAlert(id="ALR-1", title="Slow traffic near flyover work (SAMPLE)", area="NAD Junction", severity="High", reported_by="V-01 Ramesh", confirmations=3, approved=True))
+        _db.add(RoadAlert(id="ALR-2", title="Market waterlogging lane blocked (SAMPLE)", area="Jagadamba", severity="Medium", reported_by="V-04 Mahesh", confirmations=1, approved=False))
+    _db.commit()
 
 app = FastAPI(title="FleetMind AI — MD-CVRP Optimization API", version="1.0.0")
 app.add_middleware(
@@ -673,3 +685,88 @@ def find_nearby_rescue_trucks(payload: SosRequest, db: Session = Depends(get_db)
 
     candidates.sort(key=lambda c: (not c["can_carry_full_load"], c["distance_km"]))
     return {"matches": candidates[:8], "note": "Ranked by capacity fit first, then estimated road distance (km)."}
+
+
+# ---------------------------------------------------------------------------
+# PHASE 2 & 3 OPS: TRIP SETTLEMENTS, ROAD ALERTS & MECHANIC DIRECTORY
+# ---------------------------------------------------------------------------
+class SettlementIn(BaseModel):
+    vehicle_id: str
+    driver_name: str
+    delivered_count: int = 0
+    returned_count: int = 0
+    cash_due_inr: float = 0.0
+    cash_collected_inr: float = 0.0
+    note: str = ""
+
+
+class RoadAlertIn(BaseModel):
+    title: str
+    area: str
+    severity: str = "Medium"
+    reported_by: str = "Driver"
+
+
+class MechanicIn(BaseModel):
+    name: str
+    area: str
+    specialty: str = "Engine / Tyre / Breakdown"
+    phone: str
+    consent_shared: bool = True
+
+
+@app.get("/api/ops")
+def get_ops(db: Session = Depends(get_db)):
+    settlements = [_to_dict(s) for s in db.query(TripSettlement).order_by(TripSettlement.created_at.desc()).all()]
+    alerts = [_to_dict(a) for a in db.query(RoadAlert).order_by(RoadAlert.created_at.desc()).all()]
+    mechanics = [_to_dict(m) for m in db.query(Mechanic).all()]
+    for s in settlements:
+        s["created_at"] = s["created_at"].isoformat() if s.get("created_at") else ""
+    for a in alerts:
+        a["created_at"] = a["created_at"].isoformat() if a.get("created_at") else ""
+    return {"settlements": settlements, "alerts": alerts, "mechanics": mechanics}
+
+
+@app.post("/api/ops/settlements")
+def add_settlement(payload: SettlementIn, db: Session = Depends(get_db)):
+    shortage = round(payload.cash_due_inr - payload.cash_collected_inr, 2)
+    sid = f"SET-{uuid.uuid4().hex[:5].upper()}"
+    db.add(TripSettlement(id=sid, shortage_inr=shortage, **payload.model_dump()))
+    db.commit()
+    return {"ok": True, "id": sid, "shortage_inr": shortage}
+
+
+@app.post("/api/ops/alerts")
+def add_alert(payload: RoadAlertIn, db: Session = Depends(get_db)):
+    aid = f"ALR-{uuid.uuid4().hex[:5].upper()}"
+    db.add(RoadAlert(id=aid, **payload.model_dump(), confirmations=1, approved=False))
+    db.commit()
+    return {"ok": True, "id": aid}
+
+
+@app.post("/api/ops/alerts/{alert_id}/confirm")
+def confirm_alert(alert_id: str, db: Session = Depends(get_db)):
+    row = db.query(RoadAlert).filter_by(id=alert_id).first()
+    if not row:
+        raise HTTPException(404, "Alert not found.")
+    row.confirmations += 1
+    db.commit()
+    return {"ok": True, "confirmations": row.confirmations}
+
+
+@app.post("/api/ops/alerts/{alert_id}/approve")
+def approve_alert(alert_id: str, db: Session = Depends(get_db)):
+    row = db.query(RoadAlert).filter_by(id=alert_id).first()
+    if not row:
+        raise HTTPException(404, "Alert not found.")
+    row.approved = not row.approved
+    db.commit()
+    return {"ok": True, "approved": row.approved}
+
+
+@app.post("/api/ops/mechanics")
+def add_mechanic(payload: MechanicIn, db: Session = Depends(get_db)):
+    mid = f"MEC-{uuid.uuid4().hex[:5].upper()}"
+    db.add(Mechanic(id=mid, **payload.model_dump(), is_demo=False))
+    db.commit()
+    return {"ok": True, "id": mid}

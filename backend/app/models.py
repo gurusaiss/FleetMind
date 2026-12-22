@@ -129,3 +129,45 @@ class LoadListing(Base):
     status = Column(String, default="Open")  # Open | Matched
     matched_agent_id = Column(String, nullable=True)
     is_demo = Column(Boolean, default=True)
+
+
+class TripSettlement(Base):
+    __tablename__ = "trip_settlements"
+
+    id = Column(String, primary_key=True, index=True)
+    vehicle_id = Column(String, nullable=False)
+    driver_name = Column(String, nullable=False)
+    delivered_count = Column(Integer, default=0)
+    returned_count = Column(Integer, default=0)
+    cash_due_inr = Column(Float, default=0.0)
+    cash_collected_inr = Column(Float, default=0.0)
+    shortage_inr = Column(Float, default=0.0)
+    note = Column(String, default="")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class RoadAlert(Base):
+    __tablename__ = "road_alerts"
+
+    id = Column(String, primary_key=True, index=True)
+    title = Column(String, nullable=False)
+    area = Column(String, nullable=False)
+    lat = Column(Float, default=17.728)
+    lon = Column(Float, default=83.275)
+    severity = Column(String, default="Medium")  # High | Medium | Low
+    reported_by = Column(String, default="Driver")
+    confirmations = Column(Integer, default=1)
+    approved = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class Mechanic(Base):
+    __tablename__ = "mechanics"
+
+    id = Column(String, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    area = Column(String, nullable=False)
+    specialty = Column(String, default="Engine / Tyre / Breakdown")
+    phone = Column(String, nullable=False)
+    consent_shared = Column(Boolean, default=True)
+    is_demo = Column(Boolean, default=True)
