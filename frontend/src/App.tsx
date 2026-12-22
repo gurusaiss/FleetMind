@@ -37,6 +37,7 @@ import {
   YAxis,
 } from 'recharts';
 import { apiDelete, apiDownloadZip, apiGet, apiPost, apiUpload } from './api';
+import { LogisticsScene } from './components/LogisticsScene';
 import { RouteMap } from './components/RouteMap';
 import type {
   BenchmarkResult,
@@ -499,10 +500,14 @@ export default function App() {
 
           {/* Right 1-Click Demo Role Cards */}
           <div className="lg:col-span-7 bg-[#101624]/80 border border-slate-800 rounded-3xl p-7 flex flex-col justify-between space-y-4 shadow-2xl">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Instant Demo Access</div>
-              <h3 className="text-xl font-extrabold text-white">Tap any role to enter directly</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Instant Demo Access</div>
+                <h3 className="text-xl font-extrabold text-white">Tap any role to enter directly</h3>
+              </div>
             </div>
+
+            <LogisticsScene variant="login" />
 
             <div className="grid sm:grid-cols-2 gap-3.5">
               {DEMO_ACCOUNTS.map((acct) => (
@@ -785,8 +790,9 @@ export default function App() {
           {/* ADMIN: HOME */}
           {tab === 'home' && (
             <div className="space-y-6">
-              <div className="rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-[#102b27] via-[#0f1f30] to-[#111827] border border-emerald-500/20 flex flex-wrap items-center justify-between gap-5">
-                <div className="space-y-1.5">
+              <div className="relative overflow-hidden rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-[#102b27] via-[#0f1f30] to-[#111827] border border-emerald-500/20 flex flex-wrap items-center justify-between gap-5">
+                <LogisticsScene variant="hero" />
+                <div className="relative z-10 space-y-1.5">
                   <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">Today’s Fleet Overview</div>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
                     {activePlan
@@ -797,7 +803,7 @@ export default function App() {
                     {deliveredIds.length > 0 ? `Live Driver Progress: ${deliveredIds.length} stop(s) marked delivered.` : 'Tap “Plan Today’s Routes” to optimize trucks and send stops to drivers.'}
                   </p>
                 </div>
-                <div className="flex gap-3">
+                <div className="relative z-10 flex gap-3">
                   <button onClick={() => setTab('map')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-white/10 hover:bg-white/15 text-white flex items-center gap-2"><MapPin className="w-4 h-4 text-emerald-400" /> View Map</button>
                   <button onClick={() => setTab('drivers')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-[#06210f] flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Send to Drivers</button>
                 </div>
