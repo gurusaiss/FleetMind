@@ -52,6 +52,10 @@ def validate_solution(
 
     recomputed_total_km = 0.0
     recomputed_total_cost = 0.0
+    reported_total_km = 0.0
+    reported_total_cost = 0.0
+    arc_fail = []
+    service_time_fail = []
 
     for rt in routes:
         vid = rt["vehicle_id"]
@@ -69,13 +73,17 @@ def validate_solution(
         if not stop_ids:
             continue
 
+        reported_total_km += float(rt.get("distance_km", 0.0))
+        reported_total_cost += float(rt.get("cost_inr", 0.0))
+
         wt = 0.0
         vol = 0.0
         r_km = 0.0
         curr_idx = node_index_by_id[did]
         curr_t = float(v.get("shift_start_min", 360)) if v else 360.0
 
-        for sid in stop_ids:
+        for st in rt.get("stops", []):
+            sid = st["shipment_id"]
             if sid in seen_shipments:
                 duplicates.append(sid)
             seen_shipments.add(sid)
@@ -90,10 +98,13 @@ def validate_solution(
             nxt_idx = node_index_by_id[sid]
             leg_km = dist_km[curr_idx][nxt_idx]
             leg_min = dur_min[curr_idx][nxt_idx]
+            if not math.isfinite(leg_km) or leg_km < 0 or not math.isfinite(leg_min) or leg_min < 0:
+                arc_fail.append(f"{vid}:{curr_idx}->{nxt_idx}")
             r_km += leg_km
-            curr_t += leg_min
-            if curr_t < s.get("tw_start_min", 0):
-                curr_t = float(s["tw_start_min"])
+            expected_arr = max(curr_t + leg_min, float(s.get("tw_start_min", 0)))
+            if "arrival_min" in st and float(st["arrival_min"]) + 2.0 < expected_arr:
+                service_time_fail.append(f"{sid}:arr={st['arrival_min']}<{round(expected_arr, 1)}")
+            curr_t = max(expected_arr, float(st.get("arrival_min", expected_arr)))
             if enforce_time_windows and curr_t > s.get("tw_end_min", 1440) + 1.0:
                 tw_fail.append(f"{sid} arr={round(curr_t)} > end={s['tw_end_min']}")
             curr_t += float(s.get("service_min", 10))
@@ -103,7 +114,10 @@ def validate_solution(
 
         # Return leg back to same depot
         end_idx = node_index_by_id[did]
-        r_km += dist_km[curr_idx][end_idx]
+        ret_km = dist_km[curr_idx][end_idx]
+        if not math.isfinite(ret_km) or ret_km < 0:
+            arc_fail.append(f"{vid}:{curr_idx}->{end_idx}")
+        r_km += ret_km
         curr_t += dur_min[curr_idx][end_idx]
 
         if v:
@@ -121,15 +135,26 @@ def validate_solution(
 
     missing = [s["id"] for s in shipments if s["id"] not in seen_shipments and s["id"] not in unassigned_ids]
     coverage_ok = len(duplicates) == 0 and len(missing) == 0
+    km_diff = abs(recomputed_total_km - reported_total_km)
+    cost_diff = abs(recomputed_total_cost - reported_total_cost)
+    consistency_ok = km_diff <= 0.5 and cost_diff <= 5.0
 
-    checks.append({"name": "Delivery uniqueness & coverage", "status": "PASS" if coverage_ok else "FAIL", "detail": f"dup={len(duplicates)}, missing={len(missing)}, unassigned={len(unassigned_ids)}"})
+    coverage_detail = (
+        f"dup={len(duplicates)}, missing={len(missing)}, permitted_unassigned={len(unassigned_ids)}"
+        if coverage_ok
+        else f"INVALID: dup={duplicates[:3]}, missing={missing[:3]}"
+    )
+
+    checks.append({"name": "Delivery uniqueness & coverage", "status": "PASS" if coverage_ok else "FAIL", "detail": coverage_detail})
     checks.append({"name": "Weight capacity compliance", "status": "PASS" if not cap_weight_fail else "FAIL", "detail": ", ".join(cap_weight_fail) or "All vehicles within weight limit"})
     checks.append({"name": "Volume capacity compliance", "status": "PASS" if not cap_vol_fail else "FAIL", "detail": ", ".join(cap_vol_fail) or "All vehicles within volume limit"})
     checks.append({"name": "Vehicle availability", "status": "PASS" if not unavail_fail else "FAIL", "detail": ", ".join(unavail_fail) or "No unavailable vehicles dispatched"})
     checks.append({"name": "Depot eligibility & active status", "status": "PASS" if not depot_fail else "FAIL", "detail": ", ".join(depot_fail) or "All depot assignments valid"})
     checks.append({"name": "Start/end same depot", "status": "PASS" if not endpoint_fail else "FAIL", "detail": ", ".join(endpoint_fail) or "Every route returns to origin depot"})
-    checks.append({"name": "Time-window feasibility", "status": "PASS" if not tw_fail else "FAIL", "detail": ", ".join(tw_fail[:4]) or "All stop arrivals within windows"})
+    checks.append({"name": "Route continuity & valid arcs", "status": "PASS" if not arc_fail else "FAIL", "detail": ", ".join(arc_fail[:4]) or "All consecutive route arcs valid"})
+    checks.append({"name": "Time-window & service-time accounting", "status": "PASS" if (not tw_fail and not service_time_fail) else "FAIL", "detail": ", ".join((tw_fail + service_time_fail)[:4]) or "Arrivals & service times consistent"})
     checks.append({"name": "Driver shift & max distance", "status": "PASS" if (not shift_fail and not dist_limit_fail) else "FAIL", "detail": ", ".join((shift_fail + dist_limit_fail)[:4]) or "All routes within shift/distance limits"})
+    checks.append({"name": "Solver distance & cost consistency", "status": "PASS" if consistency_ok else "FAIL", "detail": f"Δkm={km_diff:.2f}, Δ₹={cost_diff:.2f}"})
 
     all_passed = all(c["status"] == "PASS" for c in checks)
     return {
@@ -137,6 +162,9 @@ def validate_solution(
         "checks": checks,
         "recomputed_total_km": round(recomputed_total_km, 2),
         "recomputed_total_cost": round(recomputed_total_cost, 2),
+        "consistency_delta_km": round(km_diff, 3),
+        "consistency_delta_cost": round(cost_diff, 2),
+        "permitted_unassigned_count": len(unassigned_ids),
     }
 
 
@@ -417,8 +445,13 @@ def solve_ortools_mdcvrp(
             mult *= 2.0
         routing.AddDisjunction([r_idx], int(round(unassigned_penalty * 100 * mult)))
 
-    # Disable unused depot nodes cleanly
+    # Prevent OR-Tools from routing through closed/inactive depot nodes
     depot_node_indices = {node_idx[d["id"]] for d in depots}
+    used_start_nodes = set(starts)
+    for d in depots:
+        dn = node_idx[d["id"]]
+        if dn not in used_start_nodes:
+            routing.AddDisjunction([manager.NodeToIndex(dn)], 0)
     search_params = pywrapcp.DefaultRoutingSearchParameters()
     search_params.first_solution_strategy = routing_enums_pb2.FirstSolutionStrategy.PARALLEL_CHEAPEST_INSERTION
     search_params.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH

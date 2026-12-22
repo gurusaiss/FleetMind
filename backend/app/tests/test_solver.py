@@ -5,7 +5,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from app.services.benchmark import parse_vrp_text, parse_yaml_instance, solve_benchmark_instance
 from app.services.routing_matrix import build_haversine_matrix
-from app.services.solver import solve_baseline_nearest_depot, solve_ortools_mdcvrp
+from app.services.solver import (
+    OBJECTIVE_PROFILES,
+    solve_baseline_nearest_depot,
+    solve_ortools_mdcvrp,
+    validate_solution,
+)
 
 
 def _small_case():
@@ -79,3 +84,52 @@ demands:
     py = parse_yaml_instance(yml)
     ry = solve_benchmark_instance(py, time_limit_s=2)
     assert ry["status"] == "PASS"
+
+
+def test_all_five_objective_profiles_pass_validation():
+    depots, vehicles, shipments, dist_km, dur_min, node_idx = _small_case()
+    for mode in OBJECTIVE_PROFILES:
+        opt = solve_ortools_mdcvrp(depots, vehicles, shipments, dist_km, dur_min, node_idx, objective_mode=mode, time_limit_s=1)
+        assert opt["validation"]["passed"] is True, f"Mode {mode} failed validation: {opt['validation']}"
+        assert len(opt["validation"]["checks"]) == 10
+
+
+def test_depot_closure_redistributes_orders():
+    depots, vehicles, shipments, dist_km, dur_min, node_idx = _small_case()
+    depots[0]["active"] = False
+    # Give D2 vehicle enough capacity to serve all 3
+    vehicles[1]["weight_capacity_kg"] = 400
+    opt = solve_ortools_mdcvrp(depots, vehicles, shipments, dist_km, dur_min, node_idx, time_limit_s=2)
+    assert opt["validation"]["passed"] is True
+    assert all(r["depot_id"] == "D2" for r in opt["routes"])
+
+
+def test_infeasible_oversized_shipment_reported_as_unassigned():
+    depots, vehicles, shipments, dist_km, dur_min, node_idx = _small_case()
+    shipments[0]["weight_kg"] = 9999  # exceeds every vehicle capacity
+    opt = solve_ortools_mdcvrp(depots, vehicles, shipments, dist_km, dur_min, node_idx, time_limit_s=1)
+    assert "S1" in opt["unassigned_ids"]
+    assert opt["validation"]["passed"] is True
+    assert opt["validation"]["permitted_unassigned_count"] >= 1
+
+
+def test_validator_rejects_duplicate_and_overloaded_routes():
+    depots, vehicles, shipments, dist_km, dur_min, node_idx = _small_case()
+    bad_routes = [{
+        "vehicle_id": "V1",
+        "depot_id": "D1",
+        "distance_km": 999.0,
+        "cost_inr": 999.0,
+        "stops": [
+            {"shipment_id": "S1", "arrival_min": 420},
+            {"shipment_id": "S1", "arrival_min": 440},
+            {"shipment_id": "S2", "arrival_min": 460},
+            {"shipment_id": "S3", "arrival_min": 480},
+        ],
+    }]
+    val = validate_solution(depots, vehicles, shipments, bad_routes, [], dist_km, dur_min, node_idx)
+    assert val["passed"] is False
+    failed = {c["name"] for c in val["checks"] if c["status"] == "FAIL"}
+    assert "Delivery uniqueness & coverage" in failed
+    assert "Weight capacity compliance" in failed
+    assert "Solver distance & cost consistency" in failed
