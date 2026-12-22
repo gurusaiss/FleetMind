@@ -210,6 +210,239 @@
 @media (max-width: 640px) {
   .fm-scene-hero { width: 92%; right: -10%; bottom: -22%; opacity: 0.18; }
 }
+
+/* ===========================================================
+   Diagonal Corner-to-Corner Highway (Login / Sign Up)
+   =========================================================== */
+.fm-diag-highway {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 155vmax;
+  transform: translate(-50%, -50%) rotate(28deg);
+  pointer-events: none;
+}
+.fm-diag-road {
+  position: relative;
+  height: 150px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(17, 24, 39, 0.88) 50%, rgba(15, 23, 42, 0.72) 100%);
+  border-top: 1px solid rgba(52, 211, 153, 0.25);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 80px rgba(16, 185, 129, 0.1);
+  overflow: hidden;
+}
+.fm-diag-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+.fm-diag-rail-top {
+  top: 5px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.55), rgba(56, 189, 248, 0.45), rgba(16, 185, 129, 0.1));
+}
+.fm-diag-rail-bottom {
+  bottom: 5px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.1), rgba(56, 189, 248, 0.55), rgba(16, 185, 129, 0.45), rgba(56, 189, 248, 0.1));
+}
+.fm-diag-lane-divider {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background-image: repeating-linear-gradient(90deg, rgba(248, 250, 252, 0.32) 0 28px, transparent 28px 56px);
+  animation: fm-lane-scroll 2.2s linear infinite;
+}
+@keyframes fm-lane-scroll {
+  from { background-position-x: 0; }
+  to { background-position-x: -56px; }
+}
+.fm-diag-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 68px;
+}
+.fm-diag-lane-forward {
+  top: 6px;
+}
+.fm-diag-lane-reverse {
+  bottom: 6px;
+}
+.fm-diag-truck-fwd,
+.fm-diag-truck-rev {
+  position: absolute;
+  top: 2px;
+  will-change: transform;
+}
+.fm-diag-truck-fwd {
+  left: -200px;
+  animation: fm-drive-right 18s linear infinite;
+}
+.fm-diag-truck-rev {
+  right: -200px;
+  animation: fm-drive-left 19s linear infinite;
+}
+.fm-delay-0 { animation-delay: 0s; }
+.fm-delay-1 { animation-delay: -6.2s; }
+.fm-delay-2 { animation-delay: -12.4s; }
+@keyframes fm-drive-right {
+  0% { transform: translateX(0); opacity: 0; }
+  4% { opacity: 0.92; }
+  94% { opacity: 0.92; }
+  100% { transform: translateX(175vmax); opacity: 0; }
+}
+@keyframes fm-drive-left {
+  0% { transform: translateX(0); opacity: 0; }
+  4% { opacity: 0.9; }
+  94% { opacity: 0.9; }
+  100% { transform: translateX(-175vmax); opacity: 0; }
+}
+
+/* ===========================================================
+   Opening Story: 4-Truck Animated Routes, Phone Zoom & SOS
+   =========================================================== */
+.fm-stage-truck {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  will-change: transform;
+}
+.fm-truck-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 12, 21, 0.9);
+  border: 1px solid;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fm-stage-t1 { top: 9%; left: 10%; animation: fm-glide-1 9.5s ease-in-out infinite; }
+.fm-stage-t2 { top: 36%; left: 14%; animation: fm-glide-2 10.5s ease-in-out infinite; }
+.fm-stage-t3 { top: 58%; left: 8%; animation: fm-glide-3 9.2s ease-in-out infinite; }
+.fm-stage-t4 { top: 75%; left: 22%; animation: fm-glide-4 11s ease-in-out infinite; }
+@keyframes fm-glide-1 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(420px, -16px); }
+}
+@keyframes fm-glide-2 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(390px, 14px); }
+}
+@keyframes fm-glide-3 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(430px, -20px); }
+}
+@keyframes fm-glide-4 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(310px, 10px); }
+}
+@media (max-width: 768px) {
+  @keyframes fm-glide-1 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(160px, -10px); } }
+  @keyframes fm-glide-2 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(145px, 10px); } }
+  @keyframes fm-glide-3 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(155px, -12px); } }
+  @keyframes fm-glide-4 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(115px, 8px); } }
+}
+
+.fm-phone-frame {
+  transform: perspective(900px) rotateY(-6deg) rotateX(2deg);
+  animation: fm-phone-float 4.6s ease-in-out infinite;
+}
+@keyframes fm-phone-float {
+  0%, 100% { transform: perspective(900px) rotateY(-6deg) rotateX(2deg) translateY(0); }
+  50% { transform: perspective(900px) rotateY(-3deg) rotateX(1deg) translateY(-8px); }
+}
+.fm-zoom-truck {
+  animation: fm-zoom-pulse 3.6s ease-in-out infinite;
+}
+@keyframes fm-zoom-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+/* Breakdown SOS Radar & Smoke */
+.fm-sos-radar-wrap {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+.fm-sos-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 2px solid rgba(244, 63, 94, 0.7);
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: fm-radar-expand 2.6s ease-out infinite;
+}
+.fm-sos-ring-2 {
+  animation-delay: -1.3s;
+  border-color: rgba(16, 185, 129, 0.65);
+}
+@keyframes fm-radar-expand {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.5); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(6.5); }
+}
+.fm-smoke-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fm-smoke-rise 2.4s ease-out infinite;
+}
+.fm-smoke-puff-delayed {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fm-smoke-rise 2.4s ease-out infinite -1.2s;
+}
+@keyframes fm-smoke-rise {
+  0% { opacity: 0.6; transform: translateY(0) scale(0.7); }
+  100% { opacity: 0; transform: translateY(-18px) scale(1.5); }
+}
+.fm-story-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #10b981, #38bdf8);
+  animation: fm-progress-fill 5.6s linear forwards;
+}
+@keyframes fm-progress-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Shimmer CTA & 3D Depth Hover Cards */
+.fm-btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.fm-btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: fm-shimmer 3.8s ease-in-out infinite;
+}
+@keyframes fm-shimmer {
+  0%, 60% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.card-3d {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
+}
+.card-3d:hover {
+  transform: perspective(900px) translateY(-4px) rotateX(1.5deg);
+  box-shadow: 0 20px 38px -14px rgba(16, 185, 129, 0.22);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
