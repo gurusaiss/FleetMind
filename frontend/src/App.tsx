@@ -1,13 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
   CheckCircle2,
+  Clock,
   Download,
   FileSpreadsheet,
   Home,
+  LogOut,
   MapPin,
   MessageCircle,
+  Navigation,
+  Package,
   Phone,
   Play,
   Printer,
@@ -16,6 +20,7 @@ import {
   Sparkles,
   Truck,
   Upload,
+  User,
   Warehouse,
   Wrench,
   XCircle,
@@ -42,9 +47,94 @@ import type {
   Vehicle,
 } from './types';
 
-type Tab = 'home' | 'map' | 'changes' | 'drivers' | 'nearby' | 'savings' | 'setup' | 'files';
+type Role = 'admin' | 'driver' | 'agent' | 'customer';
+type Tab =
+  | 'home'
+  | 'map'
+  | 'drivers'
+  | 'nearby'
+  | 'changes'
+  | 'savings'
+  | 'setup'
+  | 'files'
+  | 'my_route'
+  | 'book_truck'
+  | 'find_trucks';
+
+interface AuthUser {
+  role: Role;
+  name: string;
+  email: string;
+  badge: string;
+  vehicleId?: string;
+}
+
+const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string })[] = [
+  {
+    role: 'admin',
+    name: 'Fleet Owner',
+    email: 'admin@fleetmind.in',
+    password: 'admin',
+    badge: 'ADMIN',
+    desc: 'Full control: plan routes, map, cost, re-plan & batch files',
+    color: 'from-emerald-500/20 to-teal-500/10 border-emerald-500/40',
+  },
+  {
+    role: 'driver',
+    name: 'Ramesh Naidu',
+    email: 'driver@fleetmind.in',
+    password: 'driver',
+    badge: 'DRIVER',
+    vehicleId: 'V-01',
+    desc: 'Simple Telugu/English stops, mark delivered & breakdown SOS',
+    color: 'from-sky-500/20 to-blue-500/10 border-sky-500/40',
+  },
+  {
+    role: 'agent',
+    name: 'B. Mohanty',
+    email: 'agent@fleetmind.in',
+    password: 'agent',
+    badge: 'TRUCK AGENT',
+    desc: 'Post empty return trucks, accept bulk loads & SOS calls',
+    color: 'from-amber-500/20 to-orange-500/10 border-amber-500/40',
+  },
+  {
+    role: 'customer',
+    name: 'Lakshmi Catering',
+    email: 'customer@fleetmind.in',
+    password: 'user',
+    badge: 'CUSTOMER',
+    desc: 'Book trucks for hotels, marriages, events & bulk deliveries',
+    color: 'from-violet-500/20 to-purple-500/10 border-violet-500/40',
+  },
+];
+
+const DEFAULT_TAB_BY_ROLE: Record<Role, Tab> = {
+  admin: 'home',
+  driver: 'my_route',
+  agent: 'nearby',
+  customer: 'book_truck',
+};
+
+function fmtTime(minutes: number): string {
+  const h = Math.floor(minutes / 60) % 24;
+  const m = Math.floor(minutes % 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
 
 export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(() => {
+    try {
+      const saved = localStorage.getItem('fm_auth_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loginEmail, setLoginEmail] = useState('admin@fleetmind.in');
+  const [loginPassword, setLoginPassword] = useState('admin');
+  const [loginErr, setLoginErr] = useState('');
+
   const [tab, setTab] = useState<Tab>('home');
   const [depots, setDepots] = useState<Depot[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -58,12 +148,21 @@ export default function App() {
   });
   const [latest, setLatest] = useState<OptimizationResult | null>(null);
   const [simResult, setSimResult] = useState<OptimizationResult | null>(null);
-  const [preferOsrm, setPreferOsrm] = useState(true);
   const [loading, setLoading] = useState(false);
   const [mapMode, setMapMode] = useState<'optimized' | 'baseline'>('optimized');
   const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
   const [toast, setToast] = useState<string>('');
   const [backendError, setBackendError] = useState<string>('');
+  const [clock, setClock] = useState<string>(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+
+  // Delivered stops tracking (persisted in localStorage for live Driver -> Admin feel)
+  const [deliveredIds, setDeliveredIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('fm_delivered_ids') || '[]');
+    } catch {
+      return [];
+    }
+  });
 
   // Changes / What-if
   const [simType, setSimType] = useState<'breakdown' | 'depot_closure' | 'demand_surge' | 'urgent_order'>('breakdown');
@@ -91,7 +190,7 @@ export default function App() {
   const [copilotQ, setCopilotQ] = useState('');
   const [copilotLog, setCopilotLog] = useState<{ q: string; a: string }[]>([]);
 
-  // Files / Benchmarks
+  // Batch files
   const [benchResults, setBenchResults] = useState<BenchmarkResult[]>([]);
   const [benchLoading, setBenchLoading] = useState(false);
 
@@ -99,6 +198,19 @@ export default function App() {
     setToast(msg);
     setTimeout(() => setToast(''), 3200);
   };
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setClock(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    }, 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      setTab(DEFAULT_TAB_BY_ROLE[user.role]);
+    }
+  }, [user?.role]);
 
   const loadState = async () => {
     try {
@@ -113,7 +225,7 @@ export default function App() {
       setListings(mp.listings || []);
       setBackendError('');
     } catch {
-      setBackendError('Server is offline. Please start FleetMind backend to load live routes.');
+      setBackendError('Server is offline. Start the FleetMind backend to sync live routes.');
     }
   };
 
@@ -121,13 +233,46 @@ export default function App() {
     loadState();
   }, []);
 
+  const signInAs = (acct: AuthUser) => {
+    localStorage.setItem('fm_auth_user', JSON.stringify(acct));
+    setUser(acct);
+    setTab(DEFAULT_TAB_BY_ROLE[acct.role]);
+    setLoginErr('');
+    notify(`Signed in as ${acct.badge} (${acct.name})`);
+  };
+
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const match = DEMO_ACCOUNTS.find(
+      (a) => a.email.toLowerCase() === loginEmail.trim().toLowerCase() && a.password === loginPassword.trim()
+    );
+    if (!match) {
+      setLoginErr('Use one of the 1-click Demo Role cards on the right.');
+      return;
+    }
+    signInAs({ role: match.role, name: match.name, email: match.email, badge: match.badge, vehicleId: match.vehicleId });
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('fm_auth_user');
+    setUser(null);
+  };
+
+  const toggleDelivered = (sid: string) => {
+    setDeliveredIds((prev) => {
+      const next = prev.includes(sid) ? prev.filter((id) => id !== sid) : [...prev, sid];
+      localStorage.setItem('fm_delivered_ids', JSON.stringify(next));
+      return next;
+    });
+  };
+
   const handlePlanRoutes = async () => {
     setLoading(true);
     try {
       const res = await apiPost<OptimizationResult>('/api/optimize', {
         objective_mode: 'min_cost',
         time_limit_s: config.solver_time_limit_s || 5,
-        prefer_osrm: preferOsrm,
+        prefer_osrm: true,
         enforce_time_windows: true,
         label: 'Daily Route Plan',
       });
@@ -150,11 +295,11 @@ export default function App() {
         target_id: simTarget,
         surge_pct: surgePct,
         objective_mode: 'min_cost',
-        prefer_osrm: preferOsrm,
+        prefer_osrm: true,
         time_limit_s: 5,
       });
       setSimResult(res);
-      notify('New backup plan is ready!');
+      notify('New backup plan ready!');
     } catch (e: any) {
       notify(e.message);
     } finally {
@@ -179,7 +324,7 @@ export default function App() {
 
   const handleAddOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newShip.customer_name.trim()) return notify('Please enter shop name.');
+    if (!newShip.customer_name.trim()) return notify('Enter shop name.');
     const sid = (newShip.id || `SH-${Math.floor(200 + Math.random() * 799)}`).trim();
     await apiPost('/api/shipments', {
       ...newShip,
@@ -230,36 +375,157 @@ export default function App() {
       ? activePlan.baseline.routes
       : [];
 
-  const navItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: 'home', label: 'Home', icon: <Home className="w-5 h-5" /> },
-    { id: 'map', label: 'Routes Map', icon: <MapPin className="w-5 h-5" /> },
-    { id: 'drivers', label: 'Driver Sheets', icon: <MessageCircle className="w-5 h-5" /> },
-    { id: 'nearby', label: 'Nearby Trucks', icon: <Truck className="w-5 h-5" /> },
-    { id: 'changes', label: 'Quick Re-Plan', icon: <Zap className="w-5 h-5" /> },
-    { id: 'savings', label: 'Cost & Savings', icon: <BarChart3 className="w-5 h-5" /> },
-    { id: 'setup', label: 'Orders & Fleet', icon: <Warehouse className="w-5 h-5" /> },
-    { id: 'files', label: 'Batch Files', icon: <FileSpreadsheet className="w-5 h-5" /> },
-  ];
+  // Role-specific navigation
+  const navItems = useMemo<{ id: Tab; label: string; icon: React.ReactNode }[]>(() => {
+    if (!user) return [];
+    if (user.role === 'driver') {
+      return [
+        { id: 'my_route', label: 'My Route', icon: <Navigation className="w-5 h-5" /> },
+        { id: 'nearby', label: 'Breakdown SOS', icon: <Wrench className="w-5 h-5" /> },
+      ];
+    }
+    if (user.role === 'agent') {
+      return [
+        { id: 'nearby', label: 'Truck & Load Board', icon: <Truck className="w-5 h-5" /> },
+        { id: 'map', label: 'Vizag Map', icon: <MapPin className="w-5 h-5" /> },
+      ];
+    }
+    if (user.role === 'customer') {
+      return [
+        { id: 'book_truck', label: 'Book a Truck', icon: <Package className="w-5 h-5" /> },
+        { id: 'find_trucks', label: 'Nearby Trucks', icon: <Truck className="w-5 h-5" /> },
+      ];
+    }
+    return [
+      { id: 'home', label: 'Home', icon: <Home className="w-5 h-5" /> },
+      { id: 'map', label: 'Routes Map', icon: <MapPin className="w-5 h-5" /> },
+      { id: 'drivers', label: 'Driver Sheets', icon: <MessageCircle className="w-5 h-5" /> },
+      { id: 'nearby', label: 'Agent Hub & SOS', icon: <Truck className="w-5 h-5" /> },
+      { id: 'changes', label: 'Quick Re-Plan', icon: <Zap className="w-5 h-5" /> },
+      { id: 'savings', label: 'Cost & Savings', icon: <BarChart3 className="w-5 h-5" /> },
+      { id: 'setup', label: 'Orders & Fleet', icon: <Warehouse className="w-5 h-5" /> },
+      { id: 'files', label: 'Batch Files', icon: <FileSpreadsheet className="w-5 h-5" /> },
+    ];
+  }, [user]);
 
   const chartData = activePlan
     ? [
         { name: 'Distance (km)', 'Old Plan': activePlan.baseline.metrics.total_distance_km, 'Smart Plan': activePlan.optimized.metrics.total_distance_km },
         { name: 'Trucks Used', 'Old Plan': activePlan.baseline.metrics.vehicles_deployed, 'Smart Plan': activePlan.optimized.metrics.vehicles_deployed },
-        { name: 'Truck Fullness %', 'Old Plan': activePlan.baseline.metrics.weight_utilization_pct, 'Smart Plan': activePlan.optimized.metrics.weight_utilization_pct },
+        { name: 'Fullness %', 'Old Plan': activePlan.baseline.metrics.weight_utilization_pct, 'Smart Plan': activePlan.optimized.metrics.weight_utilization_pct },
       ]
     : [];
 
+  const driverRoute = activePlan?.optimized.routes.find((r) => r.vehicle_id === (user?.vehicleId || 'V-01')) || activePlan?.optimized.routes[0];
+
+  // LOGIN SCREEN (WITH 1-CLICK DEMO LOGINS FOR ALL 4 ROLES)
+  if (!user) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center p-5 bg-[#080c15] text-slate-50"
+        style={{ backgroundImage: 'radial-gradient(60% 50% at 15% 15%, rgba(16,185,129,0.12), transparent 65%), radial-gradient(50% 40% at 85% 80%, rgba(56,189,248,0.10), transparent 65%)' }}
+      >
+        <div className="w-full max-w-5xl grid lg:grid-cols-12 gap-6 items-stretch animate-view">
+          {/* Left Sign-in Form */}
+          <div className="lg:col-span-5 bg-[#101624] border border-slate-800 rounded-3xl p-7 flex flex-col justify-between shadow-2xl">
+            <div className="space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#06210f] font-black text-lg">
+                  FM
+                </div>
+                <div>
+                  <h1 className="text-xl font-extrabold tracking-tight text-white">FleetMind</h1>
+                  <p className="text-xs text-emerald-400 font-medium">Smart Delivery &amp; Fleet Platform</p>
+                </div>
+              </div>
+
+              <div>
+                <h2 className="text-2xl font-extrabold text-white">Sign in to your workspace</h2>
+                <p className="text-sm text-slate-400 mt-1">Each role opens its own simple, dedicated screen.</p>
+              </div>
+
+              <form onSubmit={handleLoginSubmit} className="space-y-3">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Email</label>
+                  <input
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    className="w-full bg-[#080c15] border border-slate-700 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Password</label>
+                  <input
+                    type="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    className="w-full bg-[#080c15] border border-slate-700 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+                  />
+                </div>
+                {loginErr && <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{loginErr}</div>}
+                <button type="submit" className="w-full py-3 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-[#06210f] transition">
+                  Sign In
+                </button>
+              </form>
+            </div>
+
+            <div className="pt-5 mt-5 border-t border-slate-800/80 grid grid-cols-3 gap-2 text-center">
+              <div className="bg-[#080c15] rounded-xl py-2"><div className="text-base font-extrabold text-white">{depots.length || 3}</div><div className="text-[10px] text-slate-400">Hubs</div></div>
+              <div className="bg-[#080c15] rounded-xl py-2"><div className="text-base font-extrabold text-white">{vehicles.length || 9}</div><div className="text-[10px] text-slate-400">Trucks</div></div>
+              <div className="bg-[#080c15] rounded-xl py-2"><div className="text-base font-extrabold text-white">{shipments.length || 28}</div><div className="text-[10px] text-slate-400">Orders</div></div>
+            </div>
+          </div>
+
+          {/* Right 1-Click Demo Role Cards */}
+          <div className="lg:col-span-7 bg-[#101624]/80 border border-slate-800 rounded-3xl p-7 flex flex-col justify-between space-y-4 shadow-2xl">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Instant Demo Access</div>
+              <h3 className="text-xl font-extrabold text-white">Tap any role to enter directly</h3>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              {DEMO_ACCOUNTS.map((acct) => (
+                <button
+                  key={acct.role}
+                  onClick={() => signInAs({ role: acct.role, name: acct.name, email: acct.email, badge: acct.badge, vehicleId: acct.vehicleId })}
+                  className={`card-hover text-left p-5 rounded-2xl border bg-gradient-to-br ${acct.color} flex flex-col justify-between space-y-3`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/30 text-white tracking-wider">{acct.badge}</span>
+                      <User className="w-4 h-4 text-white/80" />
+                    </div>
+                    <div className="font-extrabold text-base text-white mt-2.5">{acct.name}</div>
+                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">{acct.desc}</p>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-300 pt-2 border-t border-white/10">
+                    {acct.email} / {acct.password}
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="text-xs text-slate-400 flex items-center justify-between pt-2">
+              <span>All role views sync live with the same fleet database.</span>
+              <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold"><Clock className="w-3.5 h-3.5" /> {clock}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex bg-[#0b0f19] text-slate-50">
-      {/* Clean Minimal Left Sidebar */}
-      <aside className="w-60 shrink-0 bg-[#101624] border-r border-slate-800/80 hidden md:flex flex-col">
+    <div className="min-h-screen flex bg-[#080c15] text-slate-50">
+      {/* Sidebar */}
+      <aside className="w-60 shrink-0 bg-[#0e1422] border-r border-slate-800/80 hidden md:flex flex-col">
         <div className="px-5 py-5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#071318] font-black text-lg shadow-lg">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#06210f] font-black text-lg">
             FM
           </div>
           <div>
-            <div className="font-extrabold text-base tracking-tight text-white">FleetMind</div>
-            <div className="text-xs text-emerald-400 font-medium">Delivery Planner</div>
+            <div className="font-extrabold text-base text-white">FleetMind</div>
+            <div className="text-[11px] font-bold text-emerald-400">{user.badge} VIEW</div>
           </div>
         </div>
 
@@ -280,124 +546,252 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="p-4 border-t border-slate-800/80">
-          <button
-            onClick={async () => {
-              await apiPost('/api/demo/reset');
-              await loadState();
-              setSimResult(null);
-              notify('Sample Vizag orders reloaded');
-            }}
-            className="w-full py-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center gap-2"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Reset Sample Data
-          </button>
+        <div className="p-4 border-t border-slate-800/80 space-y-2.5">
+          <div className="bg-[#080c15] border border-slate-800 rounded-xl px-3 py-2.5">
+            <div className="text-xs font-bold text-white">{user.name}</div>
+            <div className="text-[10px] text-slate-400">{user.email}</div>
+          </div>
+          <div className="flex gap-2">
+            {user.role === 'admin' && (
+              <button
+                onClick={async () => {
+                  await apiPost('/api/demo/reset');
+                  await loadState();
+                  setSimResult(null);
+                  localStorage.removeItem('fm_delivered_ids');
+                  setDeliveredIds([]);
+                  notify('Sample data reset');
+                }}
+                className="flex-1 py-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center gap-1"
+              >
+                <RefreshCw className="w-3 h-3" /> Reset
+              </button>
+            )}
+            <button
+              onClick={handleLogout}
+              className="flex-1 py-2 rounded-xl text-[11px] font-bold bg-red-500/15 hover:bg-red-500/25 text-red-300 flex items-center justify-center gap-1"
+            >
+              <LogOut className="w-3 h-3" /> Switch Role
+            </button>
+          </div>
         </div>
       </aside>
 
-      {/* Main Workspace */}
+      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean Top Action Bar */}
-        <header className="sticky top-0 z-20 bg-[#0b0f19]/95 backdrop-blur border-b border-slate-800/80 px-5 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-[#080c15]/95 backdrop-blur border-b border-slate-800/80 px-5 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="font-bold text-lg text-white">
+            <h1 className="font-extrabold text-lg text-white">
               {navItems.find((n) => n.id === tab)?.label}
             </h1>
-            {activePlan && (
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
-                  activePlan.optimized.validation.passed
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-red-500/15 text-red-300'
-                }`}
-              >
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              Live • {clock}
+            </span>
+            {user.role === 'admin' && activePlan && (
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${activePlan.optimized.validation.passed ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>
                 <ShieldCheck className="w-4 h-4" />
                 {activePlan.optimized.validation.passed ? 'All Limits Safe' : 'Check Needed'}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {latest && (
-              <button
-                onClick={handleExportCsv}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center gap-1.5"
-              >
+          <div className="flex items-center gap-2">
+            {user.role === 'admin' && latest && (
+              <button onClick={handleExportCsv} className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center gap-1.5">
                 <Download className="w-4 h-4" /> Excel
               </button>
             )}
-            <button
-              onClick={handlePlanRoutes}
-              disabled={loading}
-              className="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-[#071318] flex items-center gap-2 shadow-lg shadow-emerald-500/20"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              {loading ? 'Planning...' : 'Plan Today’s Routes'}
+            {user.role === 'admin' && (
+              <button onClick={handlePlanRoutes} disabled={loading} className="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-[#06210f] flex items-center gap-2 shadow-lg shadow-emerald-500/20">
+                <Play className="w-4 h-4 fill-current" />
+                {loading ? 'Planning...' : 'Plan Today’s Routes'}
+              </button>
+            )}
+            <button onClick={handleLogout} className="md:hidden px-3 py-2 rounded-xl text-xs font-bold bg-red-500/15 text-red-300">
+              Logout
             </button>
           </div>
         </header>
 
-        {/* Mobile Bottom-style Scroll Nav */}
-        <div className="md:hidden flex overflow-x-auto gap-2 px-4 py-2.5 border-b border-slate-800 bg-[#101624]">
+        {/* Mobile Tabs */}
+        <div className="md:hidden flex overflow-x-auto gap-2 px-4 py-2.5 border-b border-slate-800 bg-[#0e1422]">
           {navItems.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => setTab(n.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 ${
-                tab === n.id ? 'bg-emerald-500 text-[#071318]' : 'bg-slate-800 text-slate-300'
-              }`}
-            >
+            <button key={n.id} onClick={() => setTab(n.id)} className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 ${tab === n.id ? 'bg-emerald-500 text-[#06210f]' : 'bg-slate-800 text-slate-300'}`}>
               {n.icon} {n.label}
             </button>
           ))}
         </div>
 
-        <main className="flex-1 px-5 sm:px-7 py-6 space-y-6 overflow-y-auto">
+        <main key={tab} className="flex-1 px-5 sm:px-7 py-6 space-y-6 overflow-y-auto animate-view">
           {backendError && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 text-sm text-red-200 flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 shrink-0" /> {backendError}
             </div>
           )}
 
-          {/* 1. HOME — CLEAN VISUAL SUMMARY */}
-          {tab === 'home' && (
-            <div className="space-y-6">
-              {/* Hero Strip */}
-              <div className="rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-[#132a27] via-[#10202e] to-[#111827] border border-emerald-500/20 flex flex-wrap items-center justify-between gap-5">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">Today’s Dispatch</div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-                    {activePlan
-                      ? `${activePlan.optimized.metrics.served_count} of ${shipments.length} shops ready with ${activePlan.optimized.metrics.vehicles_deployed} trucks`
-                      : `${shipments.length} orders waiting across ${depots.filter((d) => d.active).length} hubs`}
+          {/* DRIVER: MY ROUTE (SIMPLE MOBILE-FIRST CHECKLIST) */}
+          {tab === 'my_route' && (
+            <div className="space-y-5 max-w-3xl">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-extrabold text-white">
+                    {driverRoute ? `${driverRoute.vehicle_id} — ${driverRoute.stops.length} Stops Today` : 'No route assigned yet'}
                   </h2>
-                  <p className="text-sm text-slate-300">
-                    {activePlan
-                      ? 'Every truck stays within its weight limit and finishes on time.'
-                      : 'Tap “Plan Today’s Routes” to automatically assign trucks and send routes on WhatsApp.'}
+                  <p className="text-xs text-slate-400">
+                    {driverRoute ? `Start at ${driverRoute.depot_name} • ${driverRoute.distance_km} km • ${deliveredIds.filter((id) => driverRoute.stops.some((s) => s.shipment_id === id)).length}/${driverRoute.stops.length} done` : 'Ask Fleet Owner to tap Plan Today’s Routes.'}
                   </p>
                 </div>
-                <div className="flex gap-3">
-                  <button onClick={() => setTab('map')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-white/10 hover:bg-white/15 text-white flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-emerald-400" /> View Map
-                  </button>
-                  <button onClick={() => setTab('drivers')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-[#071318] flex items-center gap-2">
-                    <MessageCircle className="w-4 h-4" /> Send to Drivers
-                  </button>
+                <div className="inline-flex rounded-xl bg-[#101624] border border-slate-800 p-1">
+                  <button onClick={() => setSheetLang('te')} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${sheetLang === 'te' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>తెలుగు</button>
+                  <button onClick={() => setSheetLang('en')} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${sheetLang === 'en' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>English</button>
                 </div>
               </div>
 
-              {/* 4 Big Simple Numbers */}
+              {driverRoute ? (
+                <div className="space-y-3">
+                  {driverRoute.stops.map((st, idx) => {
+                    const done = deliveredIds.includes(st.shipment_id);
+                    return (
+                      <div key={st.shipment_id} className={`card-hover rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${done ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-[#101624] border-slate-800'}`}>
+                        <div className="flex items-center gap-3.5">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-sm ${done ? 'bg-emerald-500 text-[#06210f]' : 'bg-slate-800 text-white'}`}>
+                            {done ? '✓' : idx + 1}
+                          </div>
+                          <div>
+                            <div className={`font-bold text-base ${done ? 'line-through text-emerald-200' : 'text-white'}`}>{st.customer_name}</div>
+                            <div className="text-xs text-slate-400">
+                              {st.area} • {sheetLang === 'te' ? `బరువు: ${st.weight_kg} kg • సమయం: ${fmtTime(st.arrival_min)}` : `${st.weight_kg} kg • ETA ${fmtTime(st.arrival_min)}`}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <a href={`https://maps.google.com/?q=${st.lat},${st.lon}`} target="_blank" rel="noreferrer" className="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 flex items-center gap-1.5">
+                            <Navigation className="w-3.5 h-3.5" /> {sheetLang === 'te' ? 'మ్యాప్' : 'Navigate'}
+                          </a>
+                          <button onClick={() => toggleDelivered(st.shipment_id)} className={`px-4 py-2.5 rounded-xl text-xs font-bold ${done ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500 text-[#06210f]'}`}>
+                            {done ? (sheetLang === 'te' ? 'వెనక్కి' : 'Undo') : (sheetLang === 'te' ? 'అయింది' : 'Mark Delivered')}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="bg-[#101624] border border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-400">
+                  Switch to <b>Admin</b> and tap <b>Plan Today’s Routes</b> to assign stops to this driver.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* CUSTOMER: BOOK A TRUCK */}
+          {tab === 'book_truck' && (
+            <div className="grid lg:grid-cols-12 gap-5">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!newListing.title.trim() || !newListing.phone.trim()) return notify('Enter load details and phone.');
+                  await apiPost('/api/marketplace/listings', { ...newListing, requester_name: user.name });
+                  setNewListing({ ...newListing, title: '', phone: '' });
+                  await loadState();
+                  notify('Booking posted! Nearby truck agents can call you now.');
+                }}
+                className="lg:col-span-5 bg-[#101624] border border-slate-800 rounded-3xl p-6 space-y-3.5 h-fit"
+              >
+                <h2 className="text-xl font-extrabold text-white">Book a Truck for Bulk Load</h2>
+                <p className="text-xs text-slate-400">For hotels, marriage catering, events, shops &amp; shifting.</p>
+                <input value={newListing.title} onChange={(e) => setNewListing({ ...newListing, title: e.target.value })} placeholder="What are you moving? (e.g. Marriage vessels)" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white" />
+                <input value={newListing.phone} onChange={(e) => setNewListing({ ...newListing, phone: e.target.value })} placeholder="Your Mobile / WhatsApp Number *" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white" />
+                <div className="grid grid-cols-2 gap-3">
+                  <input value={newListing.origin_city} onChange={(e) => setNewListing({ ...newListing, origin_city: e.target.value })} placeholder="Pickup Area" className="bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                  <input value={newListing.dest_city} onChange={(e) => setNewListing({ ...newListing, dest_city: e.target.value })} placeholder="Drop Area" className="bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <input type="number" value={newListing.weight_kg} onChange={(e) => setNewListing({ ...newListing, weight_kg: Number(e.target.value) })} placeholder="Weight (kg)" className="bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                  <input type="number" value={newListing.offered_inr} onChange={(e) => setNewListing({ ...newListing, offered_inr: Number(e.target.value) })} placeholder="Budget (₹)" className="bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                </div>
+                <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-violet-500 hover:bg-violet-400 text-white">Post Truck Request</button>
+              </form>
+
+              <div className="lg:col-span-7 space-y-3">
+                <h3 className="font-bold text-sm text-slate-300">Open Booking Requests</h3>
+                {listings.map((l) => (
+                  <div key={l.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-base text-white">{l.title}</div>
+                      <div className="text-sm text-slate-300">{l.origin_city} → <b>{l.dest_city}</b> • {l.weight_kg} kg</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-lg font-extrabold text-emerald-400">₹{l.offered_inr}</div>
+                      <div className="text-[11px] text-slate-400">{l.status}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* CUSTOMER: FIND NEARBY TRUCKS */}
+          {tab === 'find_trucks' && (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {agentsList.map((a) => {
+                const num = String(a.phone || '').replace(/\D/g, '');
+                const fullNum = num.length === 10 ? `91${num}` : num;
+                return (
+                  <div key={a.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="font-bold text-base text-white">{a.owner_name}</div>
+                        <div className="text-xs text-slate-400">{a.city} • {a.corridor}</div>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300">{a.status}</span>
+                    </div>
+                    <div className="text-xs bg-[#080c15] rounded-xl px-3 py-2 flex justify-between">
+                      <span><b>{a.available_kg} kg</b> ({a.vehicle_category})</span>
+                      <span className="text-emerald-400 font-bold">₹{a.rate_per_km}/km</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <a href={`tel:${a.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center justify-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Call</a>
+                      <a href={`https://wa.me/${fullNum}?text=${encodeURIComponent(`Hi ${a.owner_name}, I want to book your truck via FleetMind.`)}`} target="_blank" rel="noreferrer" className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f] flex items-center justify-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ADMIN: HOME */}
+          {tab === 'home' && (
+            <div className="space-y-6">
+              <div className="rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-[#102b27] via-[#0f1f30] to-[#111827] border border-emerald-500/20 flex flex-wrap items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">Today’s Fleet Overview</div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                    {activePlan
+                      ? `${activePlan.optimized.metrics.served_count} of ${shipments.length} orders ready with ${activePlan.optimized.metrics.vehicles_deployed} trucks`
+                      : `${shipments.length} orders waiting across ${depots.filter((d) => d.active).length} hubs`}
+                  </h2>
+                  <p className="text-sm text-slate-300">
+                    {deliveredIds.length > 0 ? `Live Driver Progress: ${deliveredIds.length} stop(s) marked delivered.` : 'Tap “Plan Today’s Routes” to optimize trucks and send stops to drivers.'}
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <button onClick={() => setTab('map')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-white/10 hover:bg-white/15 text-white flex items-center gap-2"><MapPin className="w-4 h-4 text-emerald-400" /> View Map</button>
+                  <button onClick={() => setTab('drivers')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-[#06210f] flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Send to Drivers</button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <BigTile icon={<Truck className="w-6 h-6 text-emerald-400" />} label="Trucks Needed" value={activePlan ? `${activePlan.optimized.metrics.vehicles_deployed}` : `${vehicles.filter((v) => v.available).length}`} hint={activePlan ? `Down from ${activePlan.baseline.metrics.vehicles_deployed} trucks` : 'Ready now'} />
-                <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="Total Distance" value={activePlan ? `${activePlan.optimized.metrics.total_distance_km} km` : '—'} hint={activePlan ? `${activePlan.comparison.pct_dist_saved}% shorter trip` : 'Tap Plan Routes'} />
-                <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="Cost Per Shop" value={activePlan ? `₹${Math.round(activePlan.optimized.metrics.cost_per_delivery_inr)}` : '—'} hint={activePlan ? `Old plan: ₹${Math.round(activePlan.baseline.metrics.cost_per_delivery_inr)}` : 'Fuel + truck cost'} />
-                <BigTile icon={<CheckCircle2 className="w-6 h-6 text-teal-400" />} label="Truck Fullness" value={activePlan ? `${activePlan.optimized.metrics.weight_utilization_pct}%` : '—'} hint={activePlan ? `Old plan: ${activePlan.baseline.metrics.weight_utilization_pct}%` : 'Less empty space'} />
+                <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="Total Distance" value={activePlan ? `${activePlan.optimized.metrics.total_distance_km} km` : '—'} hint={activePlan ? `${activePlan.comparison.pct_dist_saved}% shorter` : 'Tap Plan Routes'} />
+                <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="Cost Per Shop" value={activePlan ? `₹${Math.round(activePlan.optimized.metrics.cost_per_delivery_inr)}` : '—'} hint={activePlan ? `Old: ₹${Math.round(activePlan.baseline.metrics.cost_per_delivery_inr)}` : 'Fuel + truck cost'} />
+                <BigTile icon={<CheckCircle2 className="w-6 h-6 text-teal-400" />} label="Truck Fullness" value={activePlan ? `${activePlan.optimized.metrics.weight_utilization_pct}%` : '—'} hint={activePlan ? `Old: ${activePlan.baseline.metrics.weight_utilization_pct}%` : 'Less empty space'} />
               </div>
 
               {activePlan && (
                 <div className="grid lg:grid-cols-12 gap-5">
-                  <div className="lg:col-span-7 bg-[#111827] border border-slate-800 rounded-3xl p-6">
+                  <div className="lg:col-span-7 bg-[#101624] border border-slate-800 rounded-3xl p-6">
                     <h3 className="font-bold text-base text-white mb-4">Old Plan vs. Smart Plan</h3>
                     <div className="h-64">
                       <ResponsiveContainer width="100%" height="100%">
@@ -405,7 +799,7 @@ export default function App() {
                           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                           <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
                           <YAxis stroke="#94a3b8" fontSize={12} />
-                          <RechartsTooltip contentStyle={{ backgroundColor: '#0b0f19', borderColor: '#334155', borderRadius: '12px' }} />
+                          <RechartsTooltip contentStyle={{ backgroundColor: '#080c15', borderColor: '#334155', borderRadius: '12px' }} />
                           <Legend />
                           <Bar dataKey="Old Plan" fill="#64748b" radius={[6, 6, 0, 0]} />
                           <Bar dataKey="Smart Plan" fill="#10b981" radius={[6, 6, 0, 0]} />
@@ -413,50 +807,23 @@ export default function App() {
                       </ResponsiveContainer>
                     </div>
                   </div>
-
-                  {/* Simple Quick-Ask Helper */}
-                  <div className="lg:col-span-5 bg-[#111827] border border-slate-800 rounded-3xl p-6 flex flex-col justify-between space-y-4">
+                  <div className="lg:col-span-5 bg-[#101624] border border-slate-800 rounded-3xl p-6 flex flex-col justify-between space-y-4">
                     <div>
                       <h3 className="font-bold text-base text-white">Quick Help</h3>
-                      <p className="text-xs text-slate-400 mt-1">Tap a question to see the exact answer for today’s plan.</p>
                       <div className="flex flex-wrap gap-2 mt-3">
                         {[
                           { label: 'How much saved?', q: 'How much money did optimization save?' },
                           { label: 'Least full truck?', q: 'Which vehicle is most underutilized?' },
                           { label: 'Busiest hub?', q: 'Which depot has the highest workload?' },
-                        ].map((item) => (
-                          <button
-                            key={item.label}
-                            onClick={() => handleAsk(item.q)}
-                            className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-200 transition"
-                          >
-                            {item.label}
-                          </button>
+                        ].map((i) => (
+                          <button key={i.label} onClick={() => handleAsk(i.q)} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-200">{i.label}</button>
                         ))}
                       </div>
-                      {copilotLog[0] && (
-                        <div className="mt-4 bg-[#0b0f19] border border-slate-800 rounded-2xl p-4 text-sm text-slate-200 leading-relaxed">
-                          {copilotLog[0].a}
-                        </div>
-                      )}
+                      {copilotLog[0] && <div className="mt-4 bg-[#080c15] border border-slate-800 rounded-2xl p-4 text-sm text-slate-200">{copilotLog[0].a}</div>}
                     </div>
-
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        handleAsk(copilotQ);
-                      }}
-                      className="flex gap-2"
-                    >
-                      <input
-                        value={copilotQ}
-                        onChange={(e) => setCopilotQ(e.target.value)}
-                        placeholder="Ask about any shop or truck..."
-                        className="flex-1 bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400"
-                      />
-                      <button type="submit" className="px-4 rounded-xl text-sm font-bold bg-emerald-500 text-[#071318]">
-                        Ask
-                      </button>
+                    <form onSubmit={(e) => { e.preventDefault(); handleAsk(copilotQ); }} className="flex gap-2">
+                      <input value={copilotQ} onChange={(e) => setCopilotQ(e.target.value)} placeholder="Ask about any shop or truck..." className="flex-1 bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+                      <button type="submit" className="px-4 rounded-xl text-sm font-bold bg-emerald-500 text-[#06210f]">Ask</button>
                     </form>
                   </div>
                 </div>
@@ -464,277 +831,177 @@ export default function App() {
             </div>
           )}
 
-          {/* 2. ROUTES MAP — FULL FOCUS VISUAL */}
+          {/* ROUTES MAP */}
           {tab === 'map' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="inline-flex rounded-xl bg-[#101624] border border-slate-800 p-1">
-                  <button
-                    onClick={() => { setMapMode('optimized'); setSelectedVehicle(null); }}
-                    className={`px-4 py-2 rounded-lg text-xs font-bold ${mapMode === 'optimized' ? 'bg-emerald-500 text-[#071318]' : 'text-slate-400'}`}
-                  >
-                    Smart Plan
-                  </button>
-                  <button
-                    onClick={() => { setMapMode('baseline'); setSelectedVehicle(null); }}
-                    className={`px-4 py-2 rounded-lg text-xs font-bold ${mapMode === 'baseline' ? 'bg-slate-600 text-white' : 'text-slate-400'}`}
-                  >
-                    Old Plan
-                  </button>
+                  <button onClick={() => { setMapMode('optimized'); setSelectedVehicle(null); }} className={`px-4 py-2 rounded-lg text-xs font-bold ${mapMode === 'optimized' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>Smart Plan</button>
+                  <button onClick={() => { setMapMode('baseline'); setSelectedVehicle(null); }} className={`px-4 py-2 rounded-lg text-xs font-bold ${mapMode === 'baseline' ? 'bg-slate-600 text-white' : 'text-slate-400'}`}>Old Plan</button>
                 </div>
                 <div className="flex items-center gap-2 overflow-x-auto">
-                  <button onClick={() => setSelectedVehicle(null)} className={`px-3 py-1.5 rounded-full text-xs font-bold ${!selectedVehicle ? 'bg-white text-slate-900' : 'bg-slate-800 text-slate-300'}`}>
-                    All Trucks
-                  </button>
+                  <button onClick={() => setSelectedVehicle(null)} className={`px-3 py-1.5 rounded-full text-xs font-bold ${!selectedVehicle ? 'bg-white text-slate-900' : 'bg-slate-800 text-slate-300'}`}>All Trucks</button>
                   {shownRoutes.map((rt) => (
-                    <button
-                      key={rt.vehicle_id}
-                      onClick={() => setSelectedVehicle(rt.vehicle_id)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${selectedVehicle === rt.vehicle_id ? 'bg-emerald-500 text-[#071318]' : 'bg-slate-800 text-slate-200'}`}
-                    >
+                    <button key={rt.vehicle_id} onClick={() => setSelectedVehicle(rt.vehicle_id)} className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${selectedVehicle === rt.vehicle_id ? 'bg-emerald-500 text-[#06210f]' : 'bg-slate-800 text-slate-200'}`}>
                       {rt.vehicle_id} • {rt.stops.length} stops
                     </button>
                   ))}
                 </div>
               </div>
-
-              <RouteMap
-                depots={depots}
-                shipments={shipments}
-                routes={shownRoutes}
-                selectedVehicleId={selectedVehicle}
-                unassignedIds={activePlan?.optimized.unassigned_ids || []}
-                onSelectVehicle={setSelectedVehicle}
-              />
+              <RouteMap depots={depots} shipments={shipments} routes={shownRoutes} selectedVehicleId={selectedVehicle} unassignedIds={activePlan?.optimized.unassigned_ids || []} onSelectVehicle={setSelectedVehicle} />
             </div>
           )}
 
-          {/* 3. DRIVER SHEETS — MOBILE PHONE CARD LAYOUT */}
+          {/* ADMIN: DRIVER SHEETS */}
           {tab === 'drivers' && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-slate-300">Send simple route cards straight to each driver’s WhatsApp with Google Maps links.</p>
+                <p className="text-sm text-slate-300">Send route cards straight to each driver’s WhatsApp with Google Maps links.</p>
                 <div className="inline-flex rounded-xl bg-[#101624] border border-slate-800 p-1">
-                  <button onClick={() => setSheetLang('te')} className={`px-4 py-2 rounded-lg text-xs font-bold ${sheetLang === 'te' ? 'bg-emerald-500 text-[#071318]' : 'text-slate-400'}`}>
-                    తెలుగు (Telugu)
-                  </button>
-                  <button onClick={() => setSheetLang('en')} className={`px-4 py-2 rounded-lg text-xs font-bold ${sheetLang === 'en' ? 'bg-emerald-500 text-[#071318]' : 'text-slate-400'}`}>
-                    English
-                  </button>
+                  <button onClick={() => setSheetLang('te')} className={`px-4 py-2 rounded-lg text-xs font-bold ${sheetLang === 'te' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>తెలుగు</button>
+                  <button onClick={() => setSheetLang('en')} className={`px-4 py-2 rounded-lg text-xs font-bold ${sheetLang === 'en' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>English</button>
                 </div>
               </div>
-
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {(activePlan?.driver_sheets || []).map((sh) => (
-                  <div key={sh.vehicle_id} className="rounded-[28px] bg-[#101624] border-2 border-slate-800 p-4 flex flex-col justify-between space-y-3 shadow-xl">
+                  <div key={sh.vehicle_id} className="card-hover rounded-[26px] bg-[#101624] border-2 border-slate-800 p-4 flex flex-col justify-between space-y-3">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold text-base text-white">{sh.driver_name}</span>
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">{sh.vehicle_id}</span>
                       </div>
                       <div className="text-xs text-slate-400">{sh.stops_count} stops • {sh.distance_km} km • {sh.depot_name}</div>
-                      <pre className="bg-[#0b0f19] border border-slate-800 rounded-2xl p-3 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto">
+                      <pre className="bg-[#080c15] border border-slate-800 rounded-2xl p-3 text-xs text-slate-200 whitespace-pre-wrap max-h-56 overflow-y-auto">
                         {sheetLang === 'te' ? sh.telugu_sheet : sh.english_sheet}
                       </pre>
                     </div>
-                    <a
-                      href={sh.whatsapp_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="w-full py-3 rounded-2xl text-sm font-bold bg-[#25D366] hover:brightness-105 text-[#06210f] flex items-center justify-center gap-2"
-                    >
+                    <a href={sh.whatsapp_url} target="_blank" rel="noreferrer" className="w-full py-3 rounded-2xl text-sm font-bold bg-[#25D366] text-[#06210f] flex items-center justify-center gap-2">
                       <MessageCircle className="w-4 h-4 fill-current" /> Send on WhatsApp
                     </a>
                   </div>
                 ))}
-                {!activePlan?.driver_sheets?.length && (
-                  <div className="col-span-full bg-[#101624] border border-slate-800 rounded-3xl p-10 text-center text-sm text-slate-400">
-                    Tap <b>Plan Today’s Routes</b> above to create driver route cards.
-                  </div>
-                )}
               </div>
             </div>
           )}
 
-          {/* 4. NEARBY TRUCKS (RETURN-LOAD SHARE, BULK ORDERS, BREAKDOWN SOS) */}
+          {/* NEARBY TRUCKS (SHARED FOR ADMIN, AGENT & DRIVER SOS) */}
           {tab === 'nearby' && (
             <div className="space-y-5">
               <div className="grid sm:grid-cols-3 gap-3">
-                <button onClick={() => setHubView('share')} className={`p-4 rounded-2xl border text-left transition ${hubView === 'share' ? 'bg-amber-500/15 border-amber-400 text-white' : 'bg-[#101624] border-slate-800 text-slate-400'}`}>
-                  <Truck className="w-6 h-6 text-amber-400 mb-1.5" />
-                  <div className="font-bold text-sm text-white">Empty Return Trucks</div>
-                  <div className="text-xs mt-0.5">Share loads (e.g. Odisha → Vizag)</div>
-                </button>
-                <button onClick={() => setHubView('bulk')} className={`p-4 rounded-2xl border text-left transition ${hubView === 'bulk' ? 'bg-sky-500/15 border-sky-400 text-white' : 'bg-[#101624] border-slate-800 text-slate-400'}`}>
-                  <Warehouse className="w-6 h-6 text-sky-400 mb-1.5" />
-                  <div className="font-bold text-sm text-white">Hotel &amp; Marriage Loads</div>
-                  <div className="text-xs mt-0.5">Post or accept bulk deliveries</div>
-                </button>
-                <button onClick={() => setHubView('sos')} className={`p-4 rounded-2xl border text-left transition ${hubView === 'sos' ? 'bg-red-500/15 border-red-400 text-white' : 'bg-[#101624] border-slate-800 text-slate-400'}`}>
-                  <Wrench className="w-6 h-6 text-red-400 mb-1.5" />
+                {user.role !== 'driver' && (
+                  <>
+                    <button onClick={() => setHubView('share')} className={`card-hover p-4 rounded-2xl border text-left ${hubView === 'share' ? 'bg-amber-500/15 border-amber-400' : 'bg-[#101624] border-slate-800'}`}>
+                      <Truck className="w-6 h-6 text-amber-400 mb-1" />
+                      <div className="font-bold text-sm text-white">Empty Return Trucks</div>
+                      <div className="text-xs text-slate-400">Share loads (e.g. Odisha → Vizag)</div>
+                    </button>
+                    <button onClick={() => setHubView('bulk')} className={`card-hover p-4 rounded-2xl border text-left ${hubView === 'bulk' ? 'bg-sky-500/15 border-sky-400' : 'bg-[#101624] border-slate-800'}`}>
+                      <Warehouse className="w-6 h-6 text-sky-400 mb-1" />
+                      <div className="font-bold text-sm text-white">Hotel &amp; Marriage Loads</div>
+                      <div className="text-xs text-slate-400">Accept bulk transport requests</div>
+                    </button>
+                  </>
+                )}
+                <button onClick={() => setHubView('sos')} className={`card-hover p-4 rounded-2xl border text-left ${hubView === 'sos' || user.role === 'driver' ? 'bg-red-500/15 border-red-400' : 'bg-[#101624] border-slate-800'}`}>
+                  <Wrench className="w-6 h-6 text-red-400 mb-1" />
                   <div className="font-bold text-sm text-white">Breakdown Help (SOS)</div>
-                  <div className="text-xs mt-0.5">Find nearest truck to move cargo</div>
+                  <div className="text-xs text-slate-400">Find nearest truck to move cargo</div>
                 </button>
               </div>
 
-              {hubView === 'share' && (
+              {user.role !== 'driver' && hubView === 'share' && (
                 <div className="grid lg:grid-cols-12 gap-5">
                   <div className="lg:col-span-8 grid sm:grid-cols-2 gap-3.5">
                     {agentsList.map((a) => {
                       const num = String(a.phone || '').replace(/\D/g, '');
                       const fullNum = num.length === 10 ? `91${num}` : num;
                       return (
-                        <div key={a.id} className="bg-[#101624] border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div key={a.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-4 space-y-3">
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="font-bold text-base text-white">{a.owner_name}</div>
                               <div className="text-xs text-slate-400">{a.city} • {a.corridor}</div>
                             </div>
-                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${a.status === 'Return Empty' ? 'bg-amber-500/15 text-amber-300' : a.status === 'Idle' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-sky-500/15 text-sky-300'}`}>
-                              {a.status}
-                            </span>
+                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${a.status === 'Return Empty' ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}`}>{a.status}</span>
                           </div>
-                          <div className="flex items-center justify-between text-xs bg-[#0b0f19] rounded-xl px-3 py-2">
-                            <span><b>{a.available_kg} kg</b> free ({a.vehicle_category})</span>
+                          <div className="flex justify-between text-xs bg-[#080c15] rounded-xl px-3 py-2">
+                            <span><b>{a.available_kg} kg</b> free</span>
                             <span className="text-emerald-400 font-bold">₹{a.rate_per_km}/km</span>
                           </div>
                           <div className="flex gap-2">
-                            <a href={`tel:${a.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center gap-1.5">
-                              <Phone className="w-3.5 h-3.5" /> Call
-                            </a>
-                            <a href={`https://wa.me/${fullNum}?text=${encodeURIComponent(`Hi ${a.owner_name}, I have a load for your ${a.corridor} truck (${a.available_kg}kg free).`)}`} target="_blank" rel="noreferrer" className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f] flex items-center justify-center gap-1.5">
-                              <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
-                            </a>
+                            <a href={`tel:${a.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center justify-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Call</a>
+                            <a href={`https://wa.me/${fullNum}`} target="_blank" rel="noreferrer" className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f] flex items-center justify-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>
                           </div>
                         </div>
                       );
                     })}
                   </div>
-
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
                       if (!newAgent.owner_name.trim() || !newAgent.phone.trim()) return notify('Enter name and phone.');
                       await apiPost('/api/marketplace/agents', { ...newAgent, company_name: newAgent.company_name || newAgent.owner_name });
-                      setNewAgent({ ...newAgent, company_name: '', owner_name: '', phone: '' });
+                      setNewAgent({ ...newAgent, owner_name: '', phone: '' });
                       await loadState();
-                      notify('Your truck is now listed!');
+                      notify('Truck listed!');
                     }}
                     className="lg:col-span-4 bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-3 h-fit"
                   >
                     <h3 className="font-bold text-base text-white">List Your Truck</h3>
-                    <input value={newAgent.owner_name} onChange={(e) => setNewAgent({ ...newAgent, owner_name: e.target.value })} placeholder="Your Name *" className="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-                    <input value={newAgent.phone} onChange={(e) => setNewAgent({ ...newAgent, phone: e.target.value })} placeholder="Phone / WhatsApp *" className="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-                    <input value={newAgent.corridor} onChange={(e) => setNewAgent({ ...newAgent, corridor: e.target.value })} placeholder="Route (e.g. Odisha → Vizag)" className="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-                    <div className="grid grid-cols-2 gap-2">
-                      <input type="number" value={newAgent.available_kg} onChange={(e) => setNewAgent({ ...newAgent, available_kg: Number(e.target.value) })} placeholder="Free kg" className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-                      <select value={newAgent.status} onChange={(e) => setNewAgent({ ...newAgent, status: e.target.value })} className="bg-[#0b0f19] border border-slate-700 rounded-xl px-2 py-2.5 text-sm text-white">
-                        <option>Return Empty</option>
-                        <option>Idle</option>
-                        <option>On Route</option>
-                      </select>
-                    </div>
-                    <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-[#111]">Post Free Truck</button>
+                    <input value={newAgent.owner_name} onChange={(e) => setNewAgent({ ...newAgent, owner_name: e.target.value })} placeholder="Your Name *" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <input value={newAgent.phone} onChange={(e) => setNewAgent({ ...newAgent, phone: e.target.value })} placeholder="Phone / WhatsApp *" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <input value={newAgent.corridor} onChange={(e) => setNewAgent({ ...newAgent, corridor: e.target.value })} placeholder="Route (Odisha → Vizag)" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <input type="number" value={newAgent.available_kg} onChange={(e) => setNewAgent({ ...newAgent, available_kg: Number(e.target.value) })} placeholder="Free kg" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-amber-400 text-[#111]">Post Truck</button>
                   </form>
                 </div>
               )}
 
-              {hubView === 'bulk' && (
-                <div className="grid lg:grid-cols-12 gap-5">
-                  <div className="lg:col-span-8 space-y-3">
-                    {listings.map((l) => {
-                      const num = String(l.phone || '').replace(/\D/g, '');
-                      const fullNum = num.length === 10 ? `91${num}` : num;
-                      return (
-                        <div key={l.id} className="bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-                          <div className="space-y-1">
-                            <div className="font-bold text-base text-white">{l.title}</div>
-                            <div className="text-sm text-slate-300">{l.origin_city} → <b>{l.dest_city}</b> • <b>{l.weight_kg} kg</b></div>
-                            <div className="text-xs text-emerald-400 font-bold">Budget: ₹{l.offered_inr}</div>
-                          </div>
-                          <div className="flex gap-2">
-                            <a href={`tel:${l.phone}`} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center gap-1.5">
-                              <Phone className="w-3.5 h-3.5" /> Call
-                            </a>
-                            <a href={`https://wa.me/${fullNum}?text=${encodeURIComponent(`Hi, I can take your load "${l.title}" (${l.weight_kg}kg, ${l.origin_city} → ${l.dest_city}).`)}`} target="_blank" rel="noreferrer" className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f] flex items-center gap-1.5">
-                              <MessageCircle className="w-3.5 h-3.5" /> Accept
-                            </a>
-                          </div>
+              {user.role !== 'driver' && hubView === 'bulk' && (
+                <div className="space-y-3">
+                  {listings.map((l) => {
+                    const num = String(l.phone || '').replace(/\D/g, '');
+                    const fullNum = num.length === 10 ? `91${num}` : num;
+                    return (
+                      <div key={l.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <div className="font-bold text-base text-white">{l.title}</div>
+                          <div className="text-sm text-slate-300">{l.origin_city} → <b>{l.dest_city}</b> • {l.weight_kg} kg • <span className="text-emerald-400 font-bold">₹{l.offered_inr}</span></div>
                         </div>
-                      );
-                    })}
-                  </div>
-
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (!newListing.title.trim() || !newListing.phone.trim()) return notify('Enter load name and phone.');
-                      await apiPost('/api/marketplace/listings', newListing);
-                      setNewListing({ ...newListing, title: '', requester_name: '', phone: '' });
-                      await loadState();
-                      notify('Load request posted!');
-                    }}
-                    className="lg:col-span-4 bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-3 h-fit"
-                  >
-                    <h3 className="font-bold text-base text-white">Need a Truck?</h3>
-                    <input value={newListing.title} onChange={(e) => setNewListing({ ...newListing, title: e.target.value })} placeholder="What are you moving? *" className="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-                    <input value={newListing.phone} onChange={(e) => setNewListing({ ...newListing, phone: e.target.value })} placeholder="Your Phone *" className="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-                    <div className="grid grid-cols-2 gap-2">
-                      <input value={newListing.origin_city} onChange={(e) => setNewListing({ ...newListing, origin_city: e.target.value })} placeholder="Pickup" className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-                      <input value={newListing.dest_city} onChange={(e) => setNewListing({ ...newListing, dest_city: e.target.value })} placeholder="Drop" className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <input type="number" value={newListing.weight_kg} onChange={(e) => setNewListing({ ...newListing, weight_kg: Number(e.target.value) })} placeholder="Weight kg" className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-                      <input type="number" value={newListing.offered_inr} onChange={(e) => setNewListing({ ...newListing, offered_inr: Number(e.target.value) })} placeholder="Budget ₹" className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-                    </div>
-                    <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-sky-500 hover:bg-sky-400 text-[#071318]">Find Truck</button>
-                  </form>
+                        <div className="flex gap-2">
+                          <a href={`tel:${l.phone}`} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white">Call</a>
+                          <a href={`https://wa.me/${fullNum}`} target="_blank" rel="noreferrer" className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f]">Accept</a>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
-              {hubView === 'sos' && (
+              {(hubView === 'sos' || user.role === 'driver') && (
                 <div className="space-y-4">
                   <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-5 flex flex-wrap items-end gap-3">
                     <div className="flex-1 min-w-[200px]">
                       <label className="block text-xs font-bold text-red-200 mb-1">Where did the truck stop?</label>
-                      <input value={sosForm.location_note} onChange={(e) => setSosForm({ ...sosForm, location_note: e.target.value })} className="w-full bg-[#0b0f19] border border-red-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                      <input value={sosForm.location_note} onChange={(e) => setSosForm({ ...sosForm, location_note: e.target.value })} className="w-full bg-[#080c15] border border-red-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white" />
                     </div>
                     <div className="w-36">
-                      <label className="block text-xs font-bold text-red-200 mb-1">Load to move (kg)</label>
-                      <input type="number" value={sosForm.load_kg} onChange={(e) => setSosForm({ ...sosForm, load_kg: Number(e.target.value) })} className="w-full bg-[#0b0f19] border border-red-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                      <label className="block text-xs font-bold text-red-200 mb-1">Load (kg)</label>
+                      <input type="number" value={sosForm.load_kg} onChange={(e) => setSosForm({ ...sosForm, load_kg: Number(e.target.value) })} className="w-full bg-[#080c15] border border-red-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white" />
                     </div>
-                    <button
-                      onClick={async () => {
-                        const res = await apiPost<{ matches: any[] }>('/api/marketplace/sos', sosForm);
-                        setSosMatches(res.matches || []);
-                        notify(`Found ${res.matches?.length || 0} nearby trucks!`);
-                      }}
-                      className="px-6 py-2.5 rounded-xl text-sm font-bold bg-red-500 hover:bg-red-400 text-white"
-                    >
-                      Find Help Now
-                    </button>
+                    <button onClick={async () => { const res = await apiPost<{ matches: any[] }>('/api/marketplace/sos', sosForm); setSosMatches(res.matches || []); notify(`Found ${res.matches?.length || 0} nearby trucks!`); }} className="px-6 py-2.5 rounded-xl text-sm font-bold bg-red-500 text-white">Find Help Now</button>
                   </div>
-
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {sosMatches.map((m) => (
-                      <div key={`${m.source}-${m.id}`} className={`bg-[#101624] border-2 rounded-2xl p-5 space-y-3 ${m.can_carry_full_load ? 'border-emerald-500/50' : 'border-slate-800'}`}>
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-amber-400">{m.distance_km} km away</span>
-                          {m.can_carry_full_load ? (
-                            <span className="text-xs font-bold text-emerald-400">Fits all cargo</span>
-                          ) : (
-                            <span className="text-xs font-bold text-slate-400">Partial space</span>
-                          )}
+                      <div key={`${m.source}-${m.id}`} className={`card-hover bg-[#101624] border-2 rounded-2xl p-5 space-y-3 ${m.can_carry_full_load ? 'border-emerald-500/50' : 'border-slate-800'}`}>
+                        <div className="flex justify-between text-xs font-bold">
+                          <span className="text-amber-400">{m.distance_km} km away</span>
+                          <span className={m.can_carry_full_load ? 'text-emerald-400' : 'text-slate-400'}>{m.can_carry_full_load ? 'Fits all' : 'Partial'}</span>
                         </div>
                         <div className="font-bold text-base text-white">{m.name}</div>
-                        <div className="text-xs text-slate-400">{m.category} • {m.capacity_kg} kg • {m.location}</div>
                         <div className="flex gap-2">
-                          <a href={`tel:${m.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center justify-center gap-1.5">
-                            <Phone className="w-3.5 h-3.5" /> Call
-                          </a>
-                          <a href={m.whatsapp_url} target="_blank" rel="noreferrer" className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f] flex items-center justify-center gap-1.5">
-                            <MessageCircle className="w-3.5 h-3.5" /> SOS Chat
-                          </a>
+                          <a href={`tel:${m.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white text-center">Call</a>
+                          <a href={m.whatsapp_url} target="_blank" rel="noreferrer" className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f] text-center">SOS Chat</a>
                         </div>
                       </div>
                     ))}
@@ -744,7 +1011,7 @@ export default function App() {
             </div>
           )}
 
-          {/* 5. QUICK RE-PLAN (SIMPLE VISUAL BUTTONS) */}
+          {/* QUICK RE-PLAN */}
           {tab === 'changes' && (
             <div className="space-y-5">
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -754,82 +1021,47 @@ export default function App() {
                   { id: 'urgent_order', label: 'Urgent New Order', icon: <Zap className="w-5 h-5" /> },
                   { id: 'demand_surge', label: 'Extra Load (+%)', icon: <Truck className="w-5 h-5" /> },
                 ].map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => {
-                      setSimType(c.id as any);
-                      if (c.id === 'breakdown') setSimTarget(vehicles[0]?.id || 'V-01');
-                      if (c.id === 'depot_closure') setSimTarget(depots[0]?.id || 'DEP-AUTO');
-                    }}
-                    className={`p-4 rounded-2xl border flex items-center gap-3 text-left font-bold text-sm transition ${
-                      simType === c.id ? 'bg-amber-500/15 border-amber-400 text-white' : 'bg-[#101624] border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <span className="text-amber-400">{c.icon}</span>
-                    {c.label}
+                  <button key={c.id} onClick={() => setSimType(c.id as any)} className={`card-hover p-4 rounded-2xl border flex items-center gap-3 font-bold text-sm ${simType === c.id ? 'bg-amber-500/15 border-amber-400 text-white' : 'bg-[#101624] border-slate-800 text-slate-400'}`}>
+                    <span className="text-amber-400">{c.icon}</span>{c.label}
                   </button>
                 ))}
               </div>
-
               <div className="bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center gap-4">
                 {simType === 'breakdown' && (
-                  <select value={simTarget} onChange={(e) => setSimTarget(e.target.value)} className="bg-[#0b0f19] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                  <select value={simTarget} onChange={(e) => setSimTarget(e.target.value)} className="bg-[#080c15] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
                     {vehicles.map((v) => <option key={v.id} value={v.id}>{v.id} — {v.driver_name}</option>)}
                   </select>
                 )}
                 {simType === 'depot_closure' && (
-                  <select value={simTarget} onChange={(e) => setSimTarget(e.target.value)} className="bg-[#0b0f19] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                  <select value={simTarget} onChange={(e) => setSimTarget(e.target.value)} className="bg-[#080c15] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
                     {depots.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                 )}
                 {simType === 'demand_surge' && (
-                  <input type="number" value={surgePct} onChange={(e) => setSurgePct(Number(e.target.value))} className="w-28 bg-[#0b0f19] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                  <input type="number" value={surgePct} onChange={(e) => setSurgePct(Number(e.target.value))} className="w-28 bg-[#080c15] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 )}
-                <button onClick={handleSimulate} disabled={loading} className="px-6 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-[#111]">
-                  {loading ? 'Updating...' : 'Update Routes Now'}
-                </button>
-                {simResult && (
-                  <button onClick={() => setSimResult(null)} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">
-                    Back to Original
-                  </button>
-                )}
+                <button onClick={handleSimulate} disabled={loading} className="px-6 py-2.5 rounded-xl text-sm font-bold bg-amber-400 text-[#111]">{loading ? 'Updating...' : 'Update Routes Now'}</button>
+                {simResult && <button onClick={() => setSimResult(null)} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">Back to Original</button>}
               </div>
-
               {simResult && (
                 <div className="grid sm:grid-cols-3 gap-4">
                   <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="New Distance" value={`${simResult.optimized.metrics.total_distance_km} km`} hint={latest ? `Was ${latest.optimized.metrics.total_distance_km} km` : ''} />
                   <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="New Cost" value={`₹${Math.round(simResult.optimized.metrics.total_cost_inr)}`} hint={latest ? `Was ₹${Math.round(latest.optimized.metrics.total_cost_inr)}` : ''} />
-                  <BigTile icon={simResult.optimized.validation.passed ? <CheckCircle2 className="w-6 h-6 text-emerald-400" /> : <XCircle className="w-6 h-6 text-red-400" />} label="Pending Orders" value={`${simResult.optimized.metrics.unassigned_count}`} hint={simResult.optimized.validation.passed ? 'All remaining covered' : 'Add extra truck'} />
+                  <BigTile icon={simResult.optimized.validation.passed ? <CheckCircle2 className="w-6 h-6 text-emerald-400" /> : <XCircle className="w-6 h-6 text-red-400" />} label="Pending Orders" value={`${simResult.optimized.metrics.unassigned_count}`} hint="Re-planned cleanly" />
                 </div>
               )}
             </div>
           )}
 
-          {/* 6. COST & SAVINGS */}
+          {/* COST & SAVINGS */}
           {tab === 'savings' && (
             <div className="space-y-5">
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  await apiPost('/api/config', config);
-                  notify('Saved! Tap Plan Today’s Routes to update.');
-                }}
-                className="bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-end gap-4"
-              >
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">Fuel Price (₹/L)</label>
-                  <input type="number" value={config.fuel_price_per_l} onChange={(e) => setConfig({ ...config, fuel_price_per_l: Number(e.target.value) })} className="w-32 bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">Work Days / Month</label>
-                  <input type="number" value={config.operating_days_per_month} onChange={(e) => setConfig({ ...config, operating_days_per_month: Number(e.target.value) })} className="w-32 bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" />
-                </div>
-                <button type="submit" className="px-5 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-[#071318]">Save</button>
-                <button type="button" onClick={() => window.print()} className="ml-auto px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center gap-1.5">
-                  <Printer className="w-4 h-4" /> Print Report
-                </button>
+              <form onSubmit={async (e) => { e.preventDefault(); await apiPost('/api/config', config); notify('Saved!'); }} className="bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-end gap-4">
+                <div><label className="block text-xs text-slate-400 mb-1">Fuel Price (₹/L)</label><input type="number" value={config.fuel_price_per_l} onChange={(e) => setConfig({ ...config, fuel_price_per_l: Number(e.target.value) })} className="w-32 bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" /></div>
+                <div><label className="block text-xs text-slate-400 mb-1">Work Days / Mo</label><input type="number" value={config.operating_days_per_month} onChange={(e) => setConfig({ ...config, operating_days_per_month: Number(e.target.value) })} className="w-32 bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" /></div>
+                <button type="submit" className="px-5 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-[#06210f]">Save</button>
+                <button type="button" onClick={() => window.print()} className="ml-auto px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center gap-1.5"><Printer className="w-4 h-4" /> Print</button>
               </form>
-
               {activePlan && (
                 <div className="bg-[#101624] border border-slate-800 rounded-3xl p-6">
                   <h3 className="font-bold text-base text-white mb-4">How Full Each Truck Is (%)</h3>
@@ -839,7 +1071,7 @@ export default function App() {
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                         <XAxis dataKey="truck" stroke="#94a3b8" />
                         <YAxis domain={[0, 100]} stroke="#94a3b8" />
-                        <RechartsTooltip contentStyle={{ backgroundColor: '#0b0f19', borderColor: '#334155', borderRadius: '12px' }} />
+                        <RechartsTooltip contentStyle={{ backgroundColor: '#080c15', borderColor: '#334155', borderRadius: '12px' }} />
                         <Legend />
                         <Bar dataKey="Weight" fill="#10b981" radius={[6, 6, 0, 0]} />
                         <Bar dataKey="Space" fill="#38bdf8" radius={[6, 6, 0, 0]} />
@@ -851,15 +1083,13 @@ export default function App() {
             </div>
           )}
 
-          {/* 7. ORDERS & FLEET */}
+          {/* ORDERS & FLEET */}
           {tab === 'setup' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="inline-flex rounded-xl bg-[#101624] border border-slate-800 p-1">
                   {(['orders', 'trucks', 'hubs'] as const).map((v) => (
-                    <button key={v} onClick={() => setDataView(v)} className={`px-4 py-2 rounded-lg text-xs font-bold capitalize ${dataView === v ? 'bg-emerald-500 text-[#071318]' : 'text-slate-400'}`}>
-                      {v}
-                    </button>
+                    <button key={v} onClick={() => setDataView(v)} className={`px-4 py-2 rounded-lg text-xs font-bold capitalize ${dataView === v ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>{v}</button>
                   ))}
                 </div>
                 {dataView === 'orders' && (
@@ -869,166 +1099,55 @@ export default function App() {
                   </label>
                 )}
               </div>
-
-              {csvReport && dataView === 'orders' && (
-                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-2.5 text-xs text-emerald-200">
-                  Added {csvReport.imported} orders. {csvReport.errors.length > 0 && `${csvReport.errors.length} rows skipped.`}
-                </div>
-              )}
-
+              {csvReport && dataView === 'orders' && <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-2 text-xs text-emerald-200">Added {csvReport.imported} orders.</div>}
               {dataView === 'orders' && (
                 <form onSubmit={handleAddOrder} className="bg-[#101624] border border-slate-800 rounded-2xl p-4 grid sm:grid-cols-5 gap-2.5">
-                  <input value={newShip.customer_name} onChange={(e) => setNewShip({ ...newShip, customer_name: e.target.value })} placeholder="Shop / Customer Name" className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                  <input value={newShip.area} onChange={(e) => setNewShip({ ...newShip, area: e.target.value })} placeholder="Area" className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                  <input type="number" value={newShip.weight_kg} onChange={(e) => setNewShip({ ...newShip, weight_kg: Number(e.target.value) })} placeholder="Weight (kg)" className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                  <select value={newShip.priority} onChange={(e) => setNewShip({ ...newShip, priority: e.target.value })} className="bg-[#0b0f19] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                    <option>High</option><option>Critical</option><option>Normal</option><option>Low</option>
-                  </select>
-                  <button type="submit" className="rounded-xl text-xs font-bold bg-emerald-500 text-[#071318] py-2">+ Add Order</button>
+                  <input value={newShip.customer_name} onChange={(e) => setNewShip({ ...newShip, customer_name: e.target.value })} placeholder="Shop Name" className="bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                  <input value={newShip.area} onChange={(e) => setNewShip({ ...newShip, area: e.target.value })} placeholder="Area" className="bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                  <input type="number" value={newShip.weight_kg} onChange={(e) => setNewShip({ ...newShip, weight_kg: Number(e.target.value) })} placeholder="Weight kg" className="bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                  <select value={newShip.priority} onChange={(e) => setNewShip({ ...newShip, priority: e.target.value })} className="bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"><option>High</option><option>Critical</option><option>Normal</option><option>Low</option></select>
+                  <button type="submit" className="rounded-xl text-xs font-bold bg-emerald-500 text-[#06210f] py-2">+ Add</button>
                 </form>
               )}
-
               <div className="bg-[#101624] border border-slate-800 rounded-2xl overflow-x-auto">
                 {dataView === 'orders' && (
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#0b0f19] text-slate-400">
-                      <tr><th className="p-3.5">Shop</th><th className="p-3.5">Area</th><th className="p-3.5">Weight</th><th className="p-3.5">Priority</th><th className="p-3.5"></th></tr>
-                    </thead>
-                    <tbody>
-                      {shipments.map((s) => (
-                        <tr key={s.id} className="border-t border-slate-800/80">
-                          <td className="p-3.5 font-semibold text-white">{s.customer_name}</td>
-                          <td className="p-3.5 text-slate-300">{s.area}</td>
-                          <td className="p-3.5">{s.weight_kg} kg</td>
-                          <td className="p-3.5">{s.priority}</td>
-                          <td className="p-3.5 text-right">
-                            <button onClick={async () => { await apiDelete(`/api/shipments/${s.id}`); loadState(); }} className="text-red-400 hover:underline">Remove</button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
+                    <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Shop</th><th className="p-3.5">Area</th><th className="p-3.5">Weight</th><th className="p-3.5">Priority</th><th className="p-3.5"></th></tr></thead>
+                    <tbody>{shipments.map((s) => (<tr key={s.id} className="border-t border-slate-800/80"><td className="p-3.5 font-semibold text-white">{s.customer_name}</td><td className="p-3.5">{s.area}</td><td className="p-3.5">{s.weight_kg} kg</td><td className="p-3.5">{s.priority}</td><td className="p-3.5 text-right"><button onClick={async () => { await apiDelete(`/api/shipments/${s.id}`); loadState(); }} className="text-red-400 hover:underline">Remove</button></td></tr>))}</tbody>
                   </table>
                 )}
                 {dataView === 'trucks' && (
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#0b0f19] text-slate-400">
-                      <tr><th className="p-3.5">Truck</th><th className="p-3.5">Driver</th><th className="p-3.5">Capacity</th><th className="p-3.5">Status</th></tr>
-                    </thead>
-                    <tbody>
-                      {vehicles.map((v) => (
-                        <tr key={v.id} className="border-t border-slate-800/80">
-                          <td className="p-3.5 font-bold text-white">{v.id} • {v.category}</td>
-                          <td className="p-3.5">{v.driver_name}</td>
-                          <td className="p-3.5">{v.weight_capacity_kg} kg</td>
-                          <td className="p-3.5">
-                            <button onClick={async () => { await apiPost('/api/vehicles', { ...v, available: !v.available }); loadState(); }} className={`px-3 py-1 rounded-full font-bold ${v.available ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>
-                              {v.available ? 'Ready' : 'Off Duty'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
+                    <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Truck</th><th className="p-3.5">Driver</th><th className="p-3.5">Capacity</th><th className="p-3.5">Status</th></tr></thead>
+                    <tbody>{vehicles.map((v) => (<tr key={v.id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{v.id} • {v.category}</td><td className="p-3.5">{v.driver_name}</td><td className="p-3.5">{v.weight_capacity_kg} kg</td><td className="p-3.5"><button onClick={async () => { await apiPost('/api/vehicles', { ...v, available: !v.available }); loadState(); }} className={`px-3 py-1 rounded-full font-bold ${v.available ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>{v.available ? 'Ready' : 'Off Duty'}</button></td></tr>))}</tbody>
                   </table>
                 )}
                 {dataView === 'hubs' && (
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#0b0f19] text-slate-400">
-                      <tr><th className="p-3.5">Hub Name</th><th className="p-3.5">Area</th><th className="p-3.5">Status</th></tr>
-                    </thead>
-                    <tbody>
-                      {depots.map((d) => (
-                        <tr key={d.id} className="border-t border-slate-800/80">
-                          <td className="p-3.5 font-bold text-white">{d.name}</td>
-                          <td className="p-3.5">{d.area}</td>
-                          <td className="p-3.5">
-                            <button onClick={async () => { await apiPost('/api/depots', { ...d, active: !d.active }); loadState(); }} className={`px-3 py-1 rounded-full font-bold ${d.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>
-                              {d.active ? 'Open' : 'Closed'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
+                    <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Hub</th><th className="p-3.5">Area</th><th className="p-3.5">Status</th></tr></thead>
+                    <tbody>{depots.map((d) => (<tr key={d.id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{d.name}</td><td className="p-3.5">{d.area}</td><td className="p-3.5"><button onClick={async () => { await apiPost('/api/depots', { ...d, active: !d.active }); loadState(); }} className={`px-3 py-1 rounded-full font-bold ${d.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>{d.active ? 'Open' : 'Closed'}</button></td></tr>))}</tbody>
                   </table>
                 )}
               </div>
             </div>
           )}
 
-          {/* 8. BATCH FILES (CLEAN, MINIMAL) */}
+          {/* BATCH FILES */}
           {tab === 'files' && (
             <div className="space-y-4">
               <div className="bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-bold text-base text-white">Batch Route Solver</h2>
-                  <p className="text-xs text-slate-400">Upload standard `.vrp` or `.yaml` files and download solved route reports as ZIP.</p>
-                </div>
+                <div><h2 className="font-bold text-base text-white">Batch Route Solver</h2><p className="text-xs text-slate-400">Run `.vrp` / `.yaml` files and download ZIP report.</p></div>
                 <div className="flex gap-2">
-                  <button
-                    onClick={async () => {
-                      setBenchLoading(true);
-                      const res = await apiPost<{ results: BenchmarkResult[] }>('/api/benchmark/samples');
-                      setBenchResults(res.results || []);
-                      setBenchLoading(false);
-                    }}
-                    disabled={benchLoading}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-[#071318]"
-                  >
-                    {benchLoading ? 'Running...' : 'Run Sample Files'}
-                  </button>
-                  <label className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white cursor-pointer">
-                    Upload Files
-                    <input
-                      type="file"
-                      multiple
-                      accept=".vrp,.yaml,.yml,.txt"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const files = e.target.files;
-                        if (!files?.length) return;
-                        const fd = new FormData();
-                        Array.from(files).forEach((f) => fd.append('files', f));
-                        setBenchLoading(true);
-                        const res = await apiUpload<{ results: BenchmarkResult[] }>('/api/benchmark/upload', fd);
-                        setBenchResults(res.results || []);
-                        setBenchLoading(false);
-                      }}
-                    />
-                  </label>
-                  {benchResults.length > 0 && (
-                    <button
-                      onClick={async () => {
-                        const blob = await apiDownloadZip(benchResults);
-                        const a = document.createElement('a');
-                        a.href = URL.createObjectURL(blob);
-                        a.download = 'solved_routes.zip';
-                        a.click();
-                      }}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-500 text-[#071318]"
-                    >
-                      Download ZIP
-                    </button>
-                  )}
+                  <button onClick={async () => { setBenchLoading(true); const res = await apiPost<{ results: BenchmarkResult[] }>('/api/benchmark/samples'); setBenchResults(res.results || []); setBenchLoading(false); }} disabled={benchLoading} className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-[#06210f]">{benchLoading ? 'Running...' : 'Run Sample Files'}</button>
+                  <label className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white cursor-pointer">Upload Files<input type="file" multiple accept=".vrp,.yaml,.yml,.txt" className="hidden" onChange={async (e) => { const files = e.target.files; if (!files?.length) return; const fd = new FormData(); Array.from(files).forEach((f) => fd.append('files', f)); setBenchLoading(true); const res = await apiUpload<{ results: BenchmarkResult[] }>('/api/benchmark/upload', fd); setBenchResults(res.results || []); setBenchLoading(false); }} /></label>
+                  {benchResults.length > 0 && <button onClick={async () => { const blob = await apiDownloadZip(benchResults); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'solved_routes.zip'; a.click(); }} className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-500 text-[#06210f]">Download ZIP</button>}
                 </div>
               </div>
-
               {benchResults.length > 0 && (
                 <div className="bg-[#101624] border border-slate-800 rounded-2xl overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#0b0f19] text-slate-400">
-                      <tr><th className="p-3.5">File</th><th className="p-3.5">Status</th><th className="p-3.5">Old Dist</th><th className="p-3.5">Smart Dist</th><th className="p-3.5">Saved</th><th className="p-3.5">Trucks</th></tr>
-                    </thead>
-                    <tbody>
-                      {benchResults.map((r) => (
-                        <tr key={r.instance_id} className="border-t border-slate-800/80">
-                          <td className="p-3.5 font-bold text-white">{r.instance_id}</td>
-                          <td className="p-3.5 text-emerald-400">{r.status}</td>
-                          <td className="p-3.5">{r.baseline_distance ?? '—'}</td>
-                          <td className="p-3.5 font-bold">{r.total_distance ?? '—'}</td>
-                          <td className="p-3.5 text-emerald-400">{r.improvement_pct ?? 0}%</td>
-                          <td className="p-3.5">{r.vehicles_used ?? '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
+                    <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">File</th><th className="p-3.5">Status</th><th className="p-3.5">Old Dist</th><th className="p-3.5">Smart Dist</th><th className="p-3.5">Saved</th><th className="p-3.5">Trucks</th></tr></thead>
+                    <tbody>{benchResults.map((r) => (<tr key={r.instance_id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{r.instance_id}</td><td className="p-3.5 text-emerald-400">{r.status}</td><td className="p-3.5">{r.baseline_distance ?? '—'}</td><td className="p-3.5 font-bold">{r.total_distance ?? '—'}</td><td className="p-3.5 text-emerald-400">{r.improvement_pct ?? 0}%</td><td className="p-3.5">{r.vehicles_used ?? '—'}</td></tr>))}</tbody>
                   </table>
                 </div>
               )}
@@ -1037,22 +1156,15 @@ export default function App() {
         </main>
       </div>
 
-      {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl bg-emerald-500 text-[#071318] font-bold text-sm shadow-2xl">
-          {toast}
-        </div>
-      )}
+      {toast && <div className="fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl bg-emerald-500 text-[#06210f] font-bold text-sm shadow-2xl">{toast}</div>}
     </div>
   );
 }
 
 function BigTile({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: string; hint: string }) {
   return (
-    <div className="bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-400">{label}</span>
-        {icon}
-      </div>
+    <div className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-2">
+      <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-400">{label}</span>{icon}</div>
       <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">{value}</div>
       <div className="text-xs text-slate-400">{hint}</div>
     </div>
