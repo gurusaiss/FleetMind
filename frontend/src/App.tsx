@@ -37,7 +37,7 @@ import {
   YAxis,
 } from 'recharts';
 import { apiDelete, apiDownloadZip, apiGet, apiPost, apiUpload } from './api';
-import { DiagonalTruckHighway } from './components/DiagonalTruckHighway';
+import { CardBoundaryTrucks } from './components/CardBoundaryTrucks';
 import { LogisticsScene } from './components/LogisticsScene';
 import { OpeningStory } from './components/OpeningStory';
 import { RouteMap } from './components/RouteMap';
@@ -474,150 +474,171 @@ export default function App() {
     return <OpeningStory onEnter={() => setShowIntro(false)} />;
   }
 
-  // LOGIN & SIGN UP SCREEN (SINGLE CARD WITH DIAGONAL TWO-WAY FLEETMIND HIGHWAY INSIDE THE CARD)
+  // LOGIN & SIGN UP SCREEN (TRUCKS & WHEEL HUBS STRICTLY OUTSIDE CARD BOUNDARY + ROLE CARDS BESIDE IT)
   if (!user) {
     return (
       <div
-        className="min-h-screen relative flex items-center justify-center p-4 sm:p-6 bg-[#070b14] text-slate-50"
+        className="min-h-screen relative flex items-center justify-center p-4 sm:p-6 bg-[#070b14] text-slate-50 overflow-x-hidden"
         style={{
           backgroundImage:
-            'radial-gradient(50% 45% at 50% 0%, rgba(16,185,129,0.12), transparent 65%), radial-gradient(45% 40% at 50% 100%, rgba(14,165,233,0.10), transparent 65%)',
+            'radial-gradient(55% 45% at 15% 15%, rgba(16,185,129,0.12), transparent 65%), radial-gradient(50% 40% at 85% 85%, rgba(14,165,233,0.10), transparent 65%)',
         }}
       >
-        <div className="relative w-full max-w-[460px] rounded-3xl border border-slate-700/80 bg-[#0d1424] shadow-[0_28px_80px_rgba(0,0,0,0.75)] overflow-hidden animate-view">
-          {/* Diagonal Start -> End Highway strictly INSIDE the Login / Sign Up Card */}
-          <DiagonalTruckHighway />
-
-          <div className="relative z-10 p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#06210f] font-black text-lg shadow-lg shadow-emerald-500/25">
-                  FM
-                </div>
-                <div>
-                  <h1 className="text-xl font-black tracking-tight text-white leading-none">
-                    FLEET<span className="text-emerald-400">MIND</span>
-                  </h1>
-                  <p className="text-[11px] text-emerald-300/90 font-medium mt-0.5">Smart Delivery &amp; Fleet Platform</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowIntro(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#070c17]/80 hover:bg-white/10 border border-slate-700/80 text-[11px] font-bold text-slate-200 transition"
-              >
-                <Play className="w-3 h-3 text-emerald-400" /> Intro Video
-              </button>
-            </div>
-
-            {/* Sign In / Sign Up Switcher */}
-            <div className="grid grid-cols-2 p-1 rounded-2xl bg-[#070c17]/90 border border-slate-800 backdrop-blur-sm">
-              <button
-                type="button"
-                onClick={() => { setAuthMode('signin'); setLoginErr(''); }}
-                className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
-                  authMode === 'signin'
-                    ? 'bg-emerald-500 text-[#052214] shadow'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => { setAuthMode('signup'); setLoginErr(''); }}
-                className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
-                  authMode === 'signup'
-                    ? 'bg-emerald-500 text-[#052214] shadow'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Sign Up
-              </button>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-extrabold text-white">
-                {authMode === 'signin' ? 'Welcome back' : 'Create your account'}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300/85 mt-1">
-                {authMode === 'signin'
-                  ? 'Sign in to access your FleetMind workspace.'
-                  : 'Choose your role to get started.'}
-              </p>
-            </div>
-
-            <form onSubmit={authMode === 'signin' ? handleLoginSubmit : handleSignupSubmit} className="space-y-3.5">
-              {authMode === 'signup' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
-                    <input
-                      value={signupName}
-                      onChange={(e) => setSignupName(e.target.value)}
-                      placeholder="e.g. Suresh Rao"
-                      className="w-full bg-[#070c17]/90 border border-slate-700/90 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white backdrop-blur-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Role</label>
-                    <select
-                      value={signupRole}
-                      onChange={(e) => setSignupRole(e.target.value as Role)}
-                      className="w-full bg-[#070c17]/90 border border-slate-700/90 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white backdrop-blur-sm"
+        <div className="w-full max-w-6xl grid lg:grid-cols-12 gap-6 items-center animate-view">
+          {/* Left: Login / Sign Up Card WITH rotating wheel Start/End hubs & FLEETMIND trucks strictly on the OUTER boundary */}
+          <div className="lg:col-span-6 flex justify-center">
+            <div className="w-full max-w-[500px]">
+              <CardBoundaryTrucks>
+                <div className="relative rounded-3xl border border-slate-700/80 bg-[#0d1424]/95 backdrop-blur-xl shadow-[0_24px_70px_rgba(0,0,0,0.75)] p-6 sm:p-7 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#06210f] font-black text-base shadow-lg shadow-emerald-500/25">
+                        FM
+                      </div>
+                      <div>
+                        <h1 className="text-lg font-black tracking-tight text-white leading-none">
+                          FLEET<span className="text-emerald-400">MIND</span>
+                        </h1>
+                        <p className="text-[11px] text-emerald-300/90 font-medium mt-0.5">Smart Delivery &amp; Fleet Platform</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowIntro(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-slate-700/80 text-[11px] font-bold text-slate-200 transition"
                     >
-                      <option value="admin">Fleet Owner / Admin</option>
-                      <option value="driver">Truck Driver</option>
-                      <option value="agent">Transport Agent</option>
-                      <option value="customer">Buyer / Customer</option>
-                    </select>
+                      <Play className="w-3 h-3 text-emerald-400" /> Intro
+                    </button>
                   </div>
-                </>
-              )}
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Email</label>
-                <input
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="you@company.in"
-                  className="w-full bg-[#070c17]/90 border border-slate-700/90 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white backdrop-blur-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
-                <input
-                  type="password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full bg-[#070c17]/90 border border-slate-700/90 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white backdrop-blur-sm"
-                />
-              </div>
-              {loginErr && (
-                <div className="text-xs text-red-300 bg-red-500/15 border border-red-500/35 rounded-lg px-3 py-2">
-                  {loginErr}
-                </div>
-              )}
-              <button
-                type="submit"
-                className="fm-btn-shimmer w-full py-3 rounded-xl font-extrabold text-sm bg-emerald-500 hover:bg-emerald-400 text-[#052214] shadow-lg shadow-emerald-500/25 transition"
-              >
-                {authMode === 'signin' ? 'Sign In' : 'Create Account'}
-              </button>
-            </form>
 
-            <div className="pt-4 border-t border-slate-800/80 grid grid-cols-3 gap-2 text-center">
-              <div className="bg-[#070c17]/80 backdrop-blur-sm rounded-xl py-2 border border-slate-800/70">
-                <div className="text-base font-extrabold text-white">{depots.length || 3}</div>
-                <div className="text-[10px] text-slate-400">Hubs</div>
-              </div>
-              <div className="bg-[#070c17]/80 backdrop-blur-sm rounded-xl py-2 border border-slate-800/70">
-                <div className="text-base font-extrabold text-white">{vehicles.length || 9}</div>
-                <div className="text-[10px] text-slate-400">Trucks</div>
-              </div>
-              <div className="bg-[#070c17]/80 backdrop-blur-sm rounded-xl py-2 border border-slate-800/70">
-                <div className="text-base font-extrabold text-white">{shipments.length || 28}</div>
-                <div className="text-[10px] text-slate-400">Orders</div>
-              </div>
+                  {/* Sign In / Sign Up Switcher */}
+                  <div className="grid grid-cols-2 p-1 rounded-2xl bg-[#070c17] border border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => { setAuthMode('signin'); setLoginErr(''); }}
+                      className={`py-2 rounded-xl text-xs font-extrabold transition ${
+                        authMode === 'signin'
+                          ? 'bg-emerald-500 text-[#052214] shadow'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setAuthMode('signup'); setLoginErr(''); }}
+                      className={`py-2 rounded-xl text-xs font-extrabold transition ${
+                        authMode === 'signup'
+                          ? 'bg-emerald-500 text-[#052214] shadow'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Sign Up
+                    </button>
+                  </div>
+
+                  <form onSubmit={authMode === 'signin' ? handleLoginSubmit : handleSignupSubmit} className="space-y-3">
+                    {authMode === 'signup' && (
+                      <>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                          <input
+                            value={signupName}
+                            onChange={(e) => setSignupName(e.target.value)}
+                            placeholder="e.g. Suresh Rao"
+                            className="w-full bg-[#070c17] border border-slate-700 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-300 mb-1">Role</label>
+                          <select
+                            value={signupRole}
+                            onChange={(e) => setSignupRole(e.target.value as Role)}
+                            className="w-full bg-[#070c17] border border-slate-700 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+                          >
+                            <option value="admin">Fleet Owner / Admin</option>
+                            <option value="driver">Truck Driver</option>
+                            <option value="agent">Transport Agent</option>
+                            <option value="customer">Buyer / Customer</option>
+                          </select>
+                        </div>
+                      </>
+                    )}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">Email</label>
+                      <input
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        placeholder="you@company.in"
+                        className="w-full bg-[#070c17] border border-slate-700 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                      <input
+                        type="password"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        className="w-full bg-[#070c17] border border-slate-700 focus:border-emerald-400 outline-none rounded-xl px-4 py-2.5 text-sm text-white"
+                      />
+                    </div>
+                    {loginErr && (
+                      <div className="text-xs text-red-300 bg-red-500/15 border border-red-500/35 rounded-lg px-3 py-2">
+                        {loginErr}
+                      </div>
+                    )}
+                    <button
+                      type="submit"
+                      className="fm-btn-shimmer w-full py-3 rounded-xl font-extrabold text-sm bg-emerald-500 hover:bg-emerald-400 text-[#052214] shadow-lg shadow-emerald-500/25 transition"
+                    >
+                      {authMode === 'signin' ? 'Sign In' : 'Create Account'}
+                    </button>
+                  </form>
+
+                  <div className="pt-3 border-t border-slate-800/80 grid grid-cols-3 gap-2 text-center">
+                    <div className="bg-[#070c17]/90 rounded-xl py-2 border border-slate-800/70">
+                      <div className="text-base font-extrabold text-white">{depots.length || 3}</div>
+                      <div className="text-[10px] text-slate-400">Hubs</div>
+                    </div>
+                    <div className="bg-[#070c17]/90 rounded-xl py-2 border border-slate-800/70">
+                      <div className="text-base font-extrabold text-white">{vehicles.length || 9}</div>
+                      <div className="text-[10px] text-slate-400">Trucks</div>
+                    </div>
+                    <div className="bg-[#070c17]/90 rounded-xl py-2 border border-slate-800/70">
+                      <div className="text-base font-extrabold text-white">{shipments.length || 28}</div>
+                      <div className="text-[10px] text-slate-400">Orders</div>
+                    </div>
+                  </div>
+                </div>
+              </CardBoundaryTrucks>
+            </div>
+          </div>
+
+          {/* Right: Clean Role Cards (no "Instant Demo Access" text clutter) */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              {DEMO_ACCOUNTS.map((acct) => (
+                <button
+                  key={acct.role}
+                  type="button"
+                  onClick={() => signInAs({ role: acct.role, name: acct.name, email: acct.email, badge: acct.badge, vehicleId: acct.vehicleId })}
+                  className={`card-3d text-left p-5 rounded-2xl border bg-gradient-to-br ${acct.color} flex flex-col justify-between space-y-3 shadow-xl`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/35 text-white tracking-wider">
+                        {acct.badge}
+                      </span>
+                      <User className="w-4 h-4 text-white/85" />
+                    </div>
+                    <div className="font-extrabold text-base text-white mt-3">{acct.name}</div>
+                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">{acct.desc}</p>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-300/90 pt-2 border-t border-white/10">
+                    {acct.email} / {acct.password}
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         </div>

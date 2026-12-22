@@ -440,6 +440,102 @@
   box-shadow: 0 20px 38px -14px rgba(16, 185, 129, 0.22);
 }
 
+/* ===========================================================
+   Card OUTER Boundary Perimeter Trucks (Login / Sign Up)
+   =========================================================== */
+.fm-edge-track {
+  position: absolute;
+  top: 0;
+  will-change: transform;
+}
+.fm-edge-top-1 { left: -80px; animation: fm-edge-lr 7.5s linear infinite; }
+.fm-edge-top-2 { left: -80px; animation: fm-edge-lr 7.5s linear infinite -3.75s; }
+.fm-edge-bot-1 { left: -80px; animation: fm-edge-lr 8.2s linear infinite -1.5s; }
+.fm-edge-bot-rev { right: -80px; animation: fm-edge-rl 8.6s linear infinite -4.1s; }
+@keyframes fm-edge-lr {
+  0% { transform: translateX(0); opacity: 0; }
+  8% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateX(520px); opacity: 0; }
+}
+@keyframes fm-edge-rl {
+  0% { transform: translateX(0); opacity: 0; }
+  8% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateX(-520px); opacity: 0; }
+}
+.fm-edge-vert {
+  position: absolute;
+  left: -18px;
+  will-change: transform;
+}
+.fm-edge-right-1 { top: -80px; animation: fm-edge-tb 8.5s linear infinite -0.8s; }
+.fm-edge-right-rev { bottom: -80px; animation: fm-edge-bt 9.2s linear infinite -4.5s; }
+.fm-edge-left-1 { top: -80px; animation: fm-edge-tb 8.8s linear infinite -2.4s; }
+@keyframes fm-edge-tb {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(620px); opacity: 0; }
+}
+@keyframes fm-edge-bt {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(-620px); opacity: 0; }
+}
+
+/* ===========================================================
+   Opening Real-World Road Backdrop + Live Moving Trucks
+   =========================================================== */
+.fm-kenburns {
+  animation: fm-kb 18s ease-in-out infinite alternate;
+}
+@keyframes fm-kb {
+  from { transform: scale(1.0); }
+  to { transform: scale(1.09); }
+}
+.fm-road-truck {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform;
+}
+.fm-rt-1 { top: 20%; left: 2%; animation: fm-road-move-1 8.5s linear infinite; }
+.fm-rt-2 { top: 44%; left: 10%; animation: fm-road-move-2 9.4s linear infinite -2.8s; }
+.fm-rt-3 { top: 66%; left: 4%; animation: fm-road-move-3 8.8s linear infinite -4.6s; }
+.fm-rt-4 { top: 76%; right: 4%; animation: fm-road-move-4 10s linear infinite -1.8s; }
+@keyframes fm-road-move-1 {
+  0% { transform: translate(0, 0); opacity: 0; }
+  6% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translate(86vw, -28px); opacity: 0; }
+}
+@keyframes fm-road-move-2 {
+  0% { transform: translate(0, 0); opacity: 0; }
+  6% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translate(82vw, -36px); opacity: 0; }
+}
+@keyframes fm-road-move-3 {
+  0% { transform: translate(0, 0); opacity: 0; }
+  6% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translate(84vw, -44px); opacity: 0; }
+}
+@keyframes fm-road-move-4 {
+  0% { transform: translate(0, 0); opacity: 0; }
+  6% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translate(-80vw, 24px); opacity: 0; }
+}
+.fm-rescue-move {
+  animation: fm-rescue-approach 4.2s ease-in-out infinite alternate;
+}
+@keyframes fm-rescue-approach {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(-120px, 34px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
