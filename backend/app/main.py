@@ -29,6 +29,13 @@ from .services.solver import (
 )
 
 Base.metadata.create_all(bind=engine)
+with engine.connect() as _conn:
+    for _col in ("return_weight_kg", "return_volume_m3"):
+        try:
+            _conn.exec_driver_sql(f"ALTER TABLE shipments ADD COLUMN {_col} FLOAT NOT NULL DEFAULT 0.0")
+            _conn.commit()
+        except Exception:
+            pass
 with SessionLocal() as _db:
     seed_demo_data(_db, reset=False)
     seed_marketplace_data(_db, reset=False)

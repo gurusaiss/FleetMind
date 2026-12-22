@@ -53,6 +53,8 @@ class Shipment(Base):
     lon = Column(Float, nullable=False)
     weight_kg = Column(Float, nullable=False, default=50.0)
     volume_m3 = Column(Float, nullable=False, default=0.5)
+    return_weight_kg = Column(Float, nullable=False, default=0.0)
+    return_volume_m3 = Column(Float, nullable=False, default=0.0)
     packages = Column(Integer, default=1)
     priority = Column(String, default="Normal")  # Critical, High, Normal, Low
     tw_start_min = Column(Integer, default=420)  # 07:00

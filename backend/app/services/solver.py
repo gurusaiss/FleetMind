@@ -19,6 +19,55 @@ OBJECTIVE_PROFILES = {
 }
 
 
+def check_route_delivery_return_load(stops: List[dict], shipment_map: Dict[str, dict], wt_cap: float, vol_cap: float) -> dict:
+    """
+    Simultaneous Delivery + Return Load Check (VRPSDP):
+    - Departure load = total deliveries on the route.
+    - After each stop: load = previous_load - delivered + returned.
+    - Never exceeds weight or volume capacity at departure or after any stop.
+    """
+    dep_wt = sum(float(shipment_map[st["shipment_id"]].get("weight_kg", 0)) for st in stops if st["shipment_id"] in shipment_map)
+    dep_vol = sum(float(shipment_map[st["shipment_id"]].get("volume_m3", 0)) for st in stops if st["shipment_id"] in shipment_map)
+    load_wt = dep_wt
+    load_vol = dep_vol
+    peak_wt = load_wt
+    peak_vol = load_vol
+    wt_trace = [round(load_wt, 2)]
+    vol_trace = [round(load_vol, 2)]
+    violations = []
+
+    if dep_wt > wt_cap + 1e-6:
+        violations.append(f"departure_wt={dep_wt:.1f}>{wt_cap}")
+    if dep_vol > vol_cap + 1e-6:
+        violations.append(f"departure_vol={dep_vol:.2f}>{vol_cap}")
+
+    for st in stops:
+        s = shipment_map.get(st["shipment_id"])
+        if not s:
+            continue
+        load_wt = load_wt - float(s.get("weight_kg", 0)) + float(s.get("return_weight_kg", 0))
+        load_vol = load_vol - float(s.get("volume_m3", 0)) + float(s.get("return_volume_m3", 0))
+        peak_wt = max(peak_wt, load_wt)
+        peak_vol = max(peak_vol, load_vol)
+        wt_trace.append(round(load_wt, 2))
+        vol_trace.append(round(load_vol, 2))
+        if load_wt > wt_cap + 1e-6:
+            violations.append(f"after {s['id']}: wt={load_wt:.1f}>{wt_cap}")
+        if load_vol > vol_cap + 1e-6:
+            violations.append(f"after {s['id']}: vol={load_vol:.2f}>{vol_cap}")
+
+    return {
+        "ok": len(violations) == 0,
+        "departure_wt": round(dep_wt, 2),
+        "peak_wt": round(peak_wt, 2),
+        "departure_vol": round(dep_vol, 2),
+        "peak_vol": round(peak_vol, 2),
+        "wt_trace": wt_trace,
+        "vol_trace": vol_trace,
+        "violations": violations,
+    }
+
+
 def validate_solution(
     depots: List[dict],
     vehicles: List[dict],
@@ -56,6 +105,7 @@ def validate_solution(
     reported_total_cost = 0.0
     arc_fail = []
     service_time_fail = []
+    dp_load_fail = []
 
     for rt in routes:
         vid = rt["vehicle_id"]
@@ -121,6 +171,9 @@ def validate_solution(
         curr_t += dur_min[curr_idx][end_idx]
 
         if v:
+            dp = check_route_delivery_return_load(rt.get("stops", []), shipment_map, v["weight_capacity_kg"], v["volume_capacity_m3"])
+            if not dp["ok"]:
+                dp_load_fail.append(f"{vid} ({'; '.join(dp['violations'])})")
             if wt > v["weight_capacity_kg"] + 1e-6:
                 cap_weight_fail.append(f"{vid}:{wt:.1f}>{v['weight_capacity_kg']}")
             if vol > v["volume_capacity_m3"] + 1e-6:
@@ -155,6 +208,7 @@ def validate_solution(
     checks.append({"name": "Time-window & service-time accounting", "status": "PASS" if (not tw_fail and not service_time_fail) else "FAIL", "detail": ", ".join((tw_fail + service_time_fail)[:4]) or "Arrivals & service times consistent"})
     checks.append({"name": "Driver shift & max distance", "status": "PASS" if (not shift_fail and not dist_limit_fail) else "FAIL", "detail": ", ".join((shift_fail + dist_limit_fail)[:4]) or "All routes within shift/distance limits"})
     checks.append({"name": "Solver distance & cost consistency", "status": "PASS" if consistency_ok else "FAIL", "detail": f"Δkm={km_diff:.2f}, Δ₹={cost_diff:.2f}"})
+    checks.append({"name": "Delivery + return load check (VRPSDP)", "status": "PASS" if not dp_load_fail else "FAIL", "detail": "; ".join(dp_load_fail[:3]) or "In-route load stays within weight & volume limits after every stop"})
 
     all_passed = all(c["status"] == "PASS" for c in checks)
     return {

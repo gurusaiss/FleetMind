@@ -7,6 +7,7 @@ from app.services.benchmark import parse_vrp_text, parse_yaml_instance, solve_be
 from app.services.routing_matrix import build_haversine_matrix
 from app.services.solver import (
     OBJECTIVE_PROFILES,
+    check_route_delivery_return_load,
     solve_baseline_nearest_depot,
     solve_ortools_mdcvrp,
     validate_solution,
@@ -91,7 +92,7 @@ def test_all_five_objective_profiles_pass_validation():
     for mode in OBJECTIVE_PROFILES:
         opt = solve_ortools_mdcvrp(depots, vehicles, shipments, dist_km, dur_min, node_idx, objective_mode=mode, time_limit_s=1)
         assert opt["validation"]["passed"] is True, f"Mode {mode} failed validation: {opt['validation']}"
-        assert len(opt["validation"]["checks"]) == 10
+        assert len(opt["validation"]["checks"]) == 11
 
 
 def test_depot_closure_redistributes_orders():
@@ -133,3 +134,27 @@ def test_validator_rejects_duplicate_and_overloaded_routes():
     assert "Delivery uniqueness & coverage" in failed
     assert "Weight capacity compliance" in failed
     assert "Solver distance & cost consistency" in failed
+
+
+def test_simultaneous_delivery_return_load_s1_s2():
+    """
+    Exact required test case:
+    - Capacity = 10, Departure load = 9 (4 + 5)
+    - S1: deliver 4, return 6
+    - S2: deliver 5, return 2
+    - S1 -> S2: 9 - 4 + 6 = 11 > 10 (MUST BE REJECTED)
+    - S2 -> S1: 9 - 5 + 2 = 6 <= 10, then 6 - 4 + 6 = 8 <= 10 (MUST BE ACCEPTED)
+    """
+    smap = {
+        "S1": {"id": "S1", "weight_kg": 4, "return_weight_kg": 6, "volume_m3": 0, "return_volume_m3": 0},
+        "S2": {"id": "S2", "weight_kg": 5, "return_weight_kg": 2, "volume_m3": 0, "return_volume_m3": 0},
+    }
+    bad = check_route_delivery_return_load([{"shipment_id": "S1"}, {"shipment_id": "S2"}], smap, wt_cap=10, vol_cap=10)
+    assert bad["ok"] is False
+    assert bad["departure_wt"] == 9
+    assert bad["wt_trace"] == [9, 11, 8]
+
+    good = check_route_delivery_return_load([{"shipment_id": "S2"}, {"shipment_id": "S1"}], smap, wt_cap=10, vol_cap=10)
+    assert good["ok"] is True
+    assert good["departure_wt"] == 9
+    assert good["wt_trace"] == [9, 6, 8]
