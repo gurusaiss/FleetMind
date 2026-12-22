@@ -44,7 +44,7 @@ app = FastAPI(title="FleetMind AI — MD-CVRP Optimization API", version="1.0.0"
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -200,6 +200,11 @@ def _execute_plan(
         "cost_config": cfg,
         "is_demo_data": True,
     }
+
+
+@app.get("/")
+def root():
+    return {"ok": True, "service": "FleetMind AI MD-CVRP", "health": "/api/health", "docs": "/docs"}
 
 
 @app.get("/api/health")
