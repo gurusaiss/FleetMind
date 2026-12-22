@@ -30,9 +30,14 @@ from .services.solver import (
 
 Base.metadata.create_all(bind=engine)
 with engine.connect() as _conn:
-    for _col in ("return_weight_kg", "return_volume_m3"):
+    for _sql in (
+        "ALTER TABLE shipments ADD COLUMN return_weight_kg FLOAT NOT NULL DEFAULT 0.0",
+        "ALTER TABLE shipments ADD COLUMN return_volume_m3 FLOAT NOT NULL DEFAULT 0.0",
+        "ALTER TABLE shipments ADD COLUMN locked BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE depots ADD COLUMN stock_kg FLOAT NOT NULL DEFAULT 25000.0",
+    ):
         try:
-            _conn.exec_driver_sql(f"ALTER TABLE shipments ADD COLUMN {_col} FLOAT NOT NULL DEFAULT 0.0")
+            _conn.exec_driver_sql(_sql)
             _conn.commit()
         except Exception:
             pass
@@ -620,6 +625,47 @@ def match_listing(listing_id: str, payload: dict, db: Session = Depends(get_db))
     row.matched_agent_id = payload.get("agent_id", "")
     db.commit()
     return {"ok": True}
+
+
+@app.post("/api/marketplace/listings/{listing_id}/convert")
+def convert_listing_to_shipment(listing_id: str, db: Session = Depends(get_db)):
+    row = db.query(LoadListing).filter_by(id=listing_id).first()
+    if not row:
+        raise HTTPException(404, "Listing not found.")
+    sid = f"BLK-{row.id.replace('LD-', '')}"
+    if not db.query(Shipment).filter_by(id=sid).first():
+        db.add(
+            Shipment(
+                id=sid,
+                customer_name=f"{row.title} ({row.requester_name})",
+                area=row.dest_city,
+                address=f"{row.origin_city} -> {row.dest_city}",
+                lat=row.origin_lat,
+                lon=row.origin_lon,
+                weight_kg=row.weight_kg,
+                volume_m3=round(max(0.5, row.weight_kg * 0.0065), 2),
+                packages=max(1, round(row.weight_kg / 25)),
+                priority="High",
+                tw_start_min=420,
+                tw_end_min=1080,
+                service_min=15,
+                status="Pending",
+                is_demo=row.is_demo,
+            )
+        )
+    row.status = "Converted"
+    db.commit()
+    return {"ok": True, "shipment_id": sid}
+
+
+@app.post("/api/shipments/{shipment_id}/lock")
+def toggle_shipment_lock(shipment_id: str, db: Session = Depends(get_db)):
+    row = db.query(Shipment).filter_by(id=shipment_id).first()
+    if not row:
+        raise HTTPException(404, "Shipment not found.")
+    row.locked = not bool(row.locked)
+    db.commit()
+    return {"ok": True, "id": shipment_id, "locked": row.locked}
 
 
 @app.post("/api/marketplace/sos")

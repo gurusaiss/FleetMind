@@ -8,6 +8,7 @@ export interface Depot {
   operating_hours: string;
   max_loading_vehicles: number;
   operating_cost: number;
+  stock_kg?: number;
   active: boolean;
   is_demo?: boolean;
 }
@@ -47,6 +48,7 @@ export interface Shipment {
   tw_end_min: number;
   service_min: number;
   preferred_depot_id?: string | null;
+  locked?: boolean;
   status?: string;
   is_demo?: boolean;
 }

@@ -14,6 +14,7 @@ interface Props {
   routes: VehicleRoute[];
   selectedVehicleId: string | null;
   unassignedIds: string[];
+  alerts?: { id: string; title: string; area: string; lat: number; lon: number; severity: string; approved: boolean }[];
   onSelectVehicle: (vid: string | null) => void;
 }
 
@@ -23,6 +24,7 @@ export const RouteMap: React.FC<Props> = ({
   routes,
   selectedVehicleId,
   unassignedIds,
+  alerts = [],
   onSelectVehicle,
 }) => {
   const center: [number, number] = depots.length
@@ -117,6 +119,20 @@ export const RouteMap: React.FC<Props> = ({
               pathOptions={{ color: '#FFFFFF', weight: 2, fillColor: '#EF4444', fillOpacity: 1 }}
             >
               <Tooltip>UNASSIGNED: {s.id} ({s.customer_name})</Tooltip>
+            </CircleMarker>
+          ))}
+
+        {/* Approved Road Alert markers */}
+        {alerts
+          .filter((a) => a.approved)
+          .map((a) => (
+            <CircleMarker
+              key={`alr-${a.id}`}
+              center={[a.lat, a.lon]}
+              radius={8}
+              pathOptions={{ color: '#FFFFFF', weight: 2, fillColor: '#F59E0B', fillOpacity: 0.95 }}
+            >
+              <Tooltip direction="top">⚠ {a.area}: {a.title}</Tooltip>
             </CircleMarker>
           ))}
 

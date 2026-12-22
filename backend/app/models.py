@@ -15,6 +15,7 @@ class Depot(Base):
     operating_hours = Column(String, default="06:00-22:00")
     max_loading_vehicles = Column(Integer, default=6)
     operating_cost = Column(Float, default=0.0)
+    stock_kg = Column(Float, default=25000.0)
     active = Column(Boolean, default=True)
     is_demo = Column(Boolean, default=True)
 
@@ -61,6 +62,7 @@ class Shipment(Base):
     tw_end_min = Column(Integer, default=1140)   # 19:00
     service_min = Column(Integer, default=12)
     preferred_depot_id = Column(String, nullable=True)
+    locked = Column(Boolean, default=False)
     status = Column(String, default="Pending")
     is_demo = Column(Boolean, default=True)
 

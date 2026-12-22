@@ -869,7 +869,7 @@ export default function App() {
                   ))}
                 </div>
               </div>
-              <RouteMap depots={depots} shipments={shipments} routes={shownRoutes} selectedVehicleId={selectedVehicle} unassignedIds={activePlan?.optimized.unassigned_ids || []} onSelectVehicle={setSelectedVehicle} />
+              <RouteMap depots={depots} shipments={shipments} routes={shownRoutes} selectedVehicleId={selectedVehicle} unassignedIds={activePlan?.optimized.unassigned_ids || []} alerts={roadAlerts} onSelectVehicle={setSelectedVehicle} />
             </div>
           )}
 
@@ -992,6 +992,11 @@ export default function App() {
                         <div className="flex gap-2">
                           <a href={`tel:${l.phone}`} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white">Call</a>
                           <a href={`https://wa.me/${fullNum}`} target="_blank" rel="noreferrer" className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f]">Accept</a>
+                          {user.role === 'admin' && l.status !== 'Converted' && (
+                            <button onClick={async () => { await apiPost(`/api/marketplace/listings/${l.id}/convert`); await loadState(); notify('Added to Today’s Orders!'); }} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-500 text-[#06210f]">
+                              + Add to Routes
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -1291,8 +1296,8 @@ export default function App() {
               <div className="bg-[#101624] border border-slate-800 rounded-2xl overflow-x-auto">
                 {dataView === 'orders' && (
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Shop</th><th className="p-3.5">Area</th><th className="p-3.5">Weight</th><th className="p-3.5">Priority</th><th className="p-3.5"></th></tr></thead>
-                    <tbody>{shipments.map((s) => (<tr key={s.id} className="border-t border-slate-800/80"><td className="p-3.5 font-semibold text-white">{s.customer_name}</td><td className="p-3.5">{s.area}</td><td className="p-3.5">{s.weight_kg} kg</td><td className="p-3.5">{s.priority}</td><td className="p-3.5 text-right"><button onClick={async () => { await apiDelete(`/api/shipments/${s.id}`); loadState(); }} className="text-red-400 hover:underline">Remove</button></td></tr>))}</tbody>
+                    <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Shop</th><th className="p-3.5">Area</th><th className="p-3.5">Weight</th><th className="p-3.5">Priority</th><th className="p-3.5">Lock</th><th className="p-3.5"></th></tr></thead>
+                    <tbody>{shipments.map((s) => (<tr key={s.id} className="border-t border-slate-800/80"><td className="p-3.5 font-semibold text-white">{s.customer_name}</td><td className="p-3.5">{s.area}</td><td className="p-3.5">{s.weight_kg} kg</td><td className="p-3.5">{s.priority}</td><td className="p-3.5"><button onClick={async () => { await apiPost(`/api/shipments/${s.id}/lock`); loadState(); }} className={`px-2.5 py-1 rounded-full font-bold ${s.locked ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'}`}>{s.locked ? 'Locked' : 'Free'}</button></td><td className="p-3.5 text-right"><button onClick={async () => { await apiDelete(`/api/shipments/${s.id}`); loadState(); }} className="text-red-400 hover:underline">Remove</button></td></tr>))}</tbody>
                   </table>
                 )}
                 {dataView === 'trucks' && (
@@ -1303,8 +1308,8 @@ export default function App() {
                 )}
                 {dataView === 'hubs' && (
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Hub</th><th className="p-3.5">Area</th><th className="p-3.5">Status</th></tr></thead>
-                    <tbody>{depots.map((d) => (<tr key={d.id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{d.name}</td><td className="p-3.5">{d.area}</td><td className="p-3.5"><button onClick={async () => { await apiPost('/api/depots', { ...d, active: !d.active }); loadState(); }} className={`px-3 py-1 rounded-full font-bold ${d.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>{d.active ? 'Open' : 'Closed'}</button></td></tr>))}</tbody>
+                    <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Hub</th><th className="p-3.5">Area</th><th className="p-3.5">Stock</th><th className="p-3.5">Status</th></tr></thead>
+                    <tbody>{depots.map((d) => (<tr key={d.id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{d.name}</td><td className="p-3.5">{d.area}</td><td className="p-3.5 font-mono">{(d.stock_kg ?? 25000).toLocaleString()} kg</td><td className="p-3.5"><button onClick={async () => { await apiPost('/api/depots', { ...d, active: !d.active }); loadState(); }} className={`px-3 py-1 rounded-full font-bold ${d.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>{d.active ? 'Open' : 'Closed'}</button></td></tr>))}</tbody>
                   </table>
                 )}
               </div>

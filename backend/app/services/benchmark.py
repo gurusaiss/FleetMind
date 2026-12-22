@@ -194,6 +194,8 @@ def solve_benchmark_instance(parsed: dict, time_limit_s: int = 3) -> dict:
 
     util_pct = round((total_load / max(len(routes) * cap, 1)) * 100, 1)
     better_pct = round(((base_dist - total_dist) / max(base_dist, 1)) * 100, 2) if base_dist > 0 else 0.0
+    bks = parsed.get("best_known")
+    bks_gap_pct = round(((total_dist - bks) / max(bks, 1)) * 100, 2) if bks else None
     ram_gb = round(psutil.virtual_memory().total / (1024 ** 3), 1)
     cpu_info = platform.processor() or platform.machine()
 
@@ -226,6 +228,8 @@ def solve_benchmark_instance(parsed: dict, time_limit_s: int = 3) -> dict:
         "baseline_distance": base_dist,
         "total_distance": total_dist,
         "improvement_pct": better_pct,
+        "best_known": bks,
+        "bks_gap_pct": bks_gap_pct,
         "vehicles_used": len(routes),
         "capacity_util_pct": util_pct,
         "elapsed_s": elapsed_s,
