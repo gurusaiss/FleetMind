@@ -476,17 +476,18 @@ export default function App() {
     return <OpeningStory onEnter={() => setShowIntro(false)} />;
   }
 
-  // LOGIN & SIGN UP SCREEN (TRUCKS & WHEEL HUBS STRICTLY OUTSIDE CARD BOUNDARY + ROLE CARDS BESIDE IT)
+  // LOGIN & SIGN UP SCREEN (FULL-BLEED AMBIENT NETWORK + OUTER BOUNDARY TRUCKS + ROLE CARDS)
   if (!user) {
     return (
       <div
-        className="min-h-screen relative flex items-center justify-center p-4 sm:p-6 bg-[#070b14] text-slate-50 overflow-x-hidden"
+        className="min-h-[100dvh] w-full relative flex items-center justify-center p-4 sm:p-6 lg:p-10 bg-[#070b14] text-slate-50 overflow-hidden"
         style={{
           backgroundImage:
-            'radial-gradient(55% 45% at 15% 15%, rgba(16,185,129,0.12), transparent 65%), radial-gradient(50% 40% at 85% 85%, rgba(14,165,233,0.10), transparent 65%)',
+            'radial-gradient(60% 50% at 10% 10%, rgba(16,185,129,0.16), transparent 65%), radial-gradient(60% 50% at 90% 90%, rgba(14,165,233,0.15), transparent 65%), linear-gradient(to right, rgba(56,189,248,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.04) 1px, transparent 1px)',
+          backgroundSize: 'auto, auto, 48px 48px, 48px 48px',
         }}
       >
-        <div className="w-full max-w-6xl grid lg:grid-cols-12 gap-6 items-center animate-view">
+        <div className="w-full max-w-[1440px] grid lg:grid-cols-12 gap-6 lg:gap-10 items-center animate-view">
           {/* Left: Login / Sign Up Card WITH rotating wheel Start/End hubs & FLEETMIND trucks strictly on the OUTER boundary */}
           <div className="lg:col-span-6 flex justify-center">
             <div className="w-full max-w-[500px]">
@@ -732,7 +733,7 @@ export default function App() {
           </div>
         </header>
 
-        <main key={tab} className="fm-no-scrollbar flex-1 w-full max-w-7xl mx-auto px-4 sm:px-7 pt-5 pb-28 space-y-6 overflow-y-auto animate-view">
+        <main key={tab} className="fm-no-scrollbar flex-1 w-full px-4 sm:px-6 lg:px-8 pt-5 pb-28 space-y-6 overflow-y-auto animate-view">
           {backendError && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 text-sm text-red-200 flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 shrink-0" /> {backendError}

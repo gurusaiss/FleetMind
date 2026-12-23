@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, ArrowRight, RotateCcw } from 'lucide-react';
 import { FleetMindBrandReveal } from './FleetMindBrandReveal';
 import { IntroAudioEngine } from './IntroAudio';
 import {
@@ -45,13 +45,15 @@ export const FleetMindIntro: React.FC<FleetMindIntroProps> = ({
   initialMuted = false,
 }) => {
   const [t, setT] = useState(0);
-  const [muted, setMuted] = useState(initialMuted);
   const [poses, setPoses] = useState<Record<string, TruckPose>>(DEFAULT_POSES);
   const [hazardPos, setHazardPos] = useState<{ x: number; y: number; angle: number }>({
     x: 690,
     y: 365,
     angle: -20,
   });
+
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   const timeRef = useRef(0);
   const originNormRef = useRef({ x: 0.54, y: 0.51 });
@@ -82,12 +84,6 @@ export const FleetMindIntro: React.FC<FleetMindIntroProps> = ({
     };
   }, [initialMuted]);
 
-  const toggleSound = () => {
-    const next = !muted;
-    setMuted(next);
-    audioRef.current?.setMuted(next);
-  };
-
   const handleReplay = () => {
     finishedRef.current = false;
     audioRef.current?.resetCues();
@@ -99,7 +95,7 @@ export const FleetMindIntro: React.FC<FleetMindIntroProps> = ({
   const handleSkip = () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    onComplete();
+    onCompleteRef.current();
   };
 
   useEffect(() => {
@@ -111,6 +107,7 @@ export const FleetMindIntro: React.FC<FleetMindIntroProps> = ({
     }
 
     let rafId = 0;
+    let hazardLocked = false;
     startWallRef.current = performance.now();
 
     const sampleRoute = (routeId: string, frac: number): TruckPose | null => {
@@ -126,11 +123,15 @@ export const FleetMindIntro: React.FC<FleetMindIntroProps> = ({
       return { x: p1.x, y: p1.y, angle };
     };
 
-    // Place the UNLIT concrete hazard just past the blind curve (~49% of ROUTE 04)
-    const hz = sampleRoute('R04', 0.49);
-    if (hz) setHazardPos(hz);
-
     const tick = (now: number) => {
+      if (!hazardLocked) {
+        const hz = sampleRoute('R04', 0.49);
+        if (hz) {
+          hazardLocked = true;
+          setHazardPos(hz);
+        }
+      }
+
       const elapsed = Math.min(TIMELINE.total, (now - startWallRef.current) / 1000);
       timeRef.current = elapsed;
       audioRef.current?.syncToTime(elapsed);
@@ -179,7 +180,7 @@ export const FleetMindIntro: React.FC<FleetMindIntroProps> = ({
 
       if (elapsed >= TIMELINE.total && !finishedRef.current) {
         finishedRef.current = true;
-        onComplete();
+        onCompleteRef.current();
         return;
       }
       rafId = requestAnimationFrame(tick);
@@ -187,7 +188,7 @@ export const FleetMindIntro: React.FC<FleetMindIntroProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [onComplete, prefersReducedMotion]);
+  }, [prefersReducedMotion]);
 
   const networkOpacity = easeOutCubic(rangeProgress(t, 0.2, 2.2));
   const showTrucks = t >= 4.0;
@@ -472,22 +473,8 @@ export const FleetMindIntro: React.FC<FleetMindIntroProps> = ({
         </div>
       )}
 
-      {/* Unified TOP-RIGHT Controls: Sound • Replay • Skip to Login */}
+      {/* Unified TOP-RIGHT Controls: Replay • Skip to Login (Audio ON by default) */}
       <div className="fixed top-4 right-4 z-[9999] flex flex-wrap items-center justify-end gap-2 max-w-[94vw]">
-        <button
-          type="button"
-          onClick={toggleSound}
-          aria-label={muted ? 'Turn sound on' : 'Mute sound'}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap border backdrop-blur-md shadow-xl transition ${
-            muted
-              ? 'bg-black/70 hover:bg-black/90 text-amber-300 border-amber-300/45'
-              : 'bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border-emerald-400/60'
-          }`}
-        >
-          {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          <span>{muted ? 'Sound On' : 'Sound'}</span>
-        </button>
-
         <button
           type="button"
           onClick={handleReplay}

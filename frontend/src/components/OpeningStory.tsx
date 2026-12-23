@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
 import { FleetMindIntro } from './intro/FleetMindIntro';
 
 interface OpeningStoryProps {
@@ -7,17 +7,21 @@ interface OpeningStoryProps {
 }
 
 /**
- * Two-stage opening experience before Login / Sign Up:
- * 1) Real-world watermark-free intro video (/fleetmind-intro.mp4) with sound ON by default
- *    (falls back gracefully to muted if browser blocks autoplay until first tap).
- * 2) Clicking Next launches the 32s procedural cinematic FleetMindIntro (accident-prone
- *    unlit foggy curve -> headlight sweep -> breakdown & backlit smoke -> brand reveal).
- * All controls (Sound, Replay, Next, Skip to Login) sit cleanly at the TOP-RIGHT.
+ * Strictly one-pass two-stage opening sequence (no looping):
+ * 1) Real-world intro video (/fleetmind-intro.mp4) with live progress bar
+ *    -> automatically advances ONCE when finished (or on "Next")
+ * 2) 32s procedural cinematic FleetMindIntro (guarded by stable callback ref
+ *    so it never restarts or plays twice)
+ *    -> automatically advances ONCE to Login / Sign Up.
  */
 export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
   const [stage, setStage] = useState<'video' | 'cinematic'>('video');
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [muted, setMuted] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+
+  const onEnterStable = useCallback(() => {
+    onEnter();
+  }, [onEnter]);
 
   useEffect(() => {
     if (stage !== 'video') return;
@@ -25,31 +29,34 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
     if (!v) return;
     v.muted = false;
     v.play().catch(() => {
-      // Browser autoplay policy blocked unmuted play -> fallback to muted until tap
+      // Browser autoplay guard: unlock audio on first user gesture anywhere
       v.muted = true;
-      setMuted(true);
       v.play().catch(() => {});
+      const unlock = () => {
+        v.muted = false;
+        v.play().catch(() => {});
+      };
+      window.addEventListener('pointerdown', unlock, { once: true });
+      window.addEventListener('keydown', unlock, { once: true });
     });
   }, [stage]);
 
   if (stage === 'cinematic') {
-    return <FleetMindIntro onComplete={onEnter} initialMuted={false} />;
+    return <FleetMindIntro onComplete={onEnterStable} initialMuted={false} />;
   }
-
-  const toggleSound = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    const next = !muted;
-    v.muted = next;
-    setMuted(next);
-    if (!next) v.play().catch(() => {});
-  };
 
   const replay = () => {
     const v = videoRef.current;
     if (!v) return;
     v.currentTime = 0;
+    setVideoProgress(0);
     v.play().catch(() => {});
+  };
+
+  const handleTimeUpdate = () => {
+    const v = videoRef.current;
+    if (!v || !v.duration || Number.isNaN(v.duration)) return;
+    setVideoProgress(Math.min(100, (v.currentTime / v.duration) * 100));
   };
 
   return (
@@ -58,29 +65,15 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
         ref={videoRef}
         src="/fleetmind-intro.mp4"
         autoPlay
-        muted={muted}
-        loop
         playsInline
         preload="auto"
+        onTimeUpdate={handleTimeUpdate}
+        onEnded={() => setStage('cinematic')}
         className="w-full h-full object-cover"
       />
 
-      {/* Top-right sleek unified control bar: Sound • Replay • Next • Skip to Login */}
-      <div className="fixed top-4 right-4 z-[9999] flex flex-wrap items-center justify-end gap-2 max-w-[94vw]">
-        <button
-          type="button"
-          onClick={toggleSound}
-          aria-label={muted ? 'Turn sound on' : 'Mute sound'}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap border backdrop-blur-md shadow-xl transition ${
-            muted
-              ? 'bg-black/70 hover:bg-black/90 text-amber-300 border-amber-300/45'
-              : 'bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border-emerald-400/60'
-          }`}
-        >
-          {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          <span>{muted ? 'Sound On' : 'Sound'}</span>
-        </button>
-
+      {/* Top-right compact controls (No Sound button — audio ON by default) */}
+      <div className="fixed top-4 right-4 z-[9999] flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           onClick={replay}
@@ -102,11 +95,19 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
 
         <button
           type="button"
-          onClick={onEnter}
+          onClick={onEnterStable}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap bg-black/70 hover:bg-black/90 text-slate-200 border border-white/20 backdrop-blur-md shadow-xl transition"
         >
           <span>Skip to Login</span>
         </button>
+      </div>
+
+      {/* Live Video Progress Bar at bottom */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[4px] bg-white/15 z-[9998]">
+        <div
+          className="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-blue-500 transition-all duration-100"
+          style={{ width: `${videoProgress}%` }}
+        />
       </div>
     </div>
   );
