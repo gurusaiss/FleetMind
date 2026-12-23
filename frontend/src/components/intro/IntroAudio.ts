@@ -186,3 +186,60 @@ export class IntroAudioEngine {
     this.ctx = null;
   }
 }
+
+/**
+ * Plays a short, tasteful dual-tone commercial truck horn chime
+ * (soft warm brassy F4 + A4 pulse) once when arriving at Login / Sign Up.
+ */
+export function playLoginTruckHorn() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, ctx.currentTime);
+    master.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.04);
+    master.gain.setValueAtTime(0.18, ctx.currentTime + 0.22);
+    master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.42);
+    master.connect(ctx.destination);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1150;
+    filter.connect(master);
+
+    [349.23, 440.0].forEach((freq) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = freq;
+      osc.connect(filter);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.45);
+    });
+
+    // Second short friendly beep
+    window.setTimeout(() => {
+      const now = ctx.currentTime;
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.0001, now);
+      g2.gain.exponentialRampToValueAtTime(0.15, now + 0.03);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      g2.connect(ctx.destination);
+      const f2 = ctx.createBiquadFilter();
+      f2.type = 'lowpass';
+      f2.frequency.value = 1100;
+      f2.connect(g2);
+      [349.23, 440.0].forEach((freq) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        osc.connect(f2);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      });
+      window.setTimeout(() => ctx.close().catch(() => {}), 500);
+    }, 340);
+  } catch {
+    // Browser blocked audio safely
+  }
+}

@@ -14,6 +14,7 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
   const [stage, setStage] = useState<'video' | 'cinematic'>('video');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoProgress, setVideoProgress] = useState(0);
+  const [needsTap, setNeedsTap] = useState(false);
 
   const stopVideo = useCallback(() => {
     const v = videoRef.current;
@@ -47,16 +48,22 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
     const unlock = () => {
       if (!active) return;
       v.muted = false;
+      setNeedsTap(false);
       v.play().catch(() => {});
     };
 
-    v.play().catch(() => {
-      if (!active) return;
-      v.muted = true;
-      v.play().catch(() => {});
-      window.addEventListener('pointerdown', unlock, { once: true });
-      window.addEventListener('keydown', unlock, { once: true });
-    });
+    v.play()
+      .then(() => {
+        if (active) setNeedsTap(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        v.muted = true;
+        setNeedsTap(true);
+        v.play().catch(() => {});
+        window.addEventListener('pointerdown', unlock, { once: true });
+        window.addEventListener('keydown', unlock, { once: true });
+      });
 
     return () => {
       active = false;
@@ -131,6 +138,13 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
           <span>Skip to Login</span>
         </button>
       </div>
+
+      {/* Auto-vanishing subtle prompt ONLY if browser blocked unmuted autoplay */}
+      {needsTap && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2 rounded-full bg-black/75 border border-amber-400/50 text-amber-200 text-xs font-bold backdrop-blur-md animate-pulse pointer-events-none">
+          Tap anywhere for audio
+        </div>
+      )}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[4px] bg-white/15 z-[9998]">
         <div

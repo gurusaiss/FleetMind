@@ -39,6 +39,7 @@ import {
 import { apiDelete, apiDownloadZip, apiGet, apiPost, apiUpload } from './api';
 import { CardBoundaryTrucks } from './components/CardBoundaryTrucks';
 import { FleetTruckSvg } from './components/FleetTruckSvg';
+import { playLoginTruckHorn } from './components/intro/IntroAudio';
 import { LogisticsScene } from './components/LogisticsScene';
 import { OfflineSosPanel } from './components/OfflineSosPanel';
 import { OpeningStory } from './components/OpeningStory';
@@ -319,6 +320,17 @@ export default function App() {
   useEffect(() => {
     loadState();
   }, []);
+
+  // Play a short friendly truck horn chime once when arriving at Login / Sign Up
+  const playedHornRef = React.useRef(false);
+  useEffect(() => {
+    if (!user && !showIntro && !playedHornRef.current) {
+      playedHornRef.current = true;
+      playLoginTruckHorn();
+    } else if (showIntro || user) {
+      playedHornRef.current = false;
+    }
+  }, [user, showIntro]);
 
   const signInAs = (acct: AuthUser) => {
     localStorage.setItem('fm_auth_user', JSON.stringify(acct));
