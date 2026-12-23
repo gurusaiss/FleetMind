@@ -1524,8 +1524,21 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating Bottom-Right Radial Bubble Menu + Live AI Voice Agent */}
-      <VoiceAgentBubble role={user.role} onNavigate={setTab} onNotify={notify} />
+      {/* Floating Bottom-Right Radial Bubble Menu + Live AI Avatar Voice Agent */}
+      <VoiceAgentBubble
+        role={user.role}
+        onNavigate={setTab}
+        onNotify={notify}
+        metrics={{
+          hubs: depots.length,
+          trucks: activePlan ? activePlan.optimized.metrics.vehicles_deployed : vehicles.filter((v) => v.available).length,
+          orders: shipments.length,
+          distanceKm: activePlan?.optimized.metrics.total_distance_km,
+          costSavedInr: activePlan?.comparison.cost_saved_inr,
+          fillPct: activePlan?.optimized.metrics.weight_utilization_pct,
+          servedCount: activePlan?.optimized.metrics.served_count,
+        }}
+      />
 
       {toast && (
         <div className="fm-toast-pop fixed top-16 right-5 z-50 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-[#041d11] font-extrabold text-sm shadow-[0_12px_36px_rgba(16,185,129,0.45)] flex items-center gap-2 border border-emerald-200/60">
