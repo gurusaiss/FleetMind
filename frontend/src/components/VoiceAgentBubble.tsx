@@ -188,42 +188,62 @@ export const VoiceAgentBubble: React.FC<VoiceAgentBubbleProps> = ({
       {/* Animated AI Avatar Popup */}
       {agentOpen && (
         <div className="fixed bottom-24 right-4 sm:right-5 z-[9994] w-[min(390px,93vw)] rounded-3xl bg-[#0b1326]/96 border border-emerald-400/50 backdrop-blur-2xl shadow-[0_28px_80px_rgba(0,0,0,0.88)] overflow-hidden animate-view">
-          {/* Avatar Header with Live Speaking Soundwave Ring */}
-          <div className="p-4 bg-gradient-to-r from-[#0f2924] via-[#0d1c36] to-[#11192e] border-b border-slate-800 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                {(speaking || listening) && (
-                  <>
-                    <span className={`absolute inset-0 rounded-full animate-ping ${listening ? 'bg-rose-500/40' : 'bg-emerald-400/40'}`} />
-                    <span className={`absolute -inset-1 rounded-full border-2 ${listening ? 'border-rose-400/70' : 'border-emerald-400/70'} animate-pulse`} />
-                  </>
-                )}
-                <img
-                  src="/fleetmind-logo.png"
-                  alt="FleetMind AI Avatar"
-                  className="relative w-11 h-11 rounded-full object-cover ring-2 ring-amber-400/60 shadow-lg"
-                />
-              </div>
-              <div>
-                <div className="font-black text-sm text-white flex items-center gap-1.5">
-                  FleetMind AI
-                  <span className={`w-2 h-2 rounded-full ${listening ? 'bg-rose-400 animate-pulse' : speaking ? 'bg-emerald-400 animate-pulse' : 'bg-sky-400'}`} />
-                </div>
-                <div className="text-[11px] font-semibold text-emerald-300">
-                  {listening ? 'Listening to you…' : speaking ? 'Speaking live…' : 'Voice Assistant ready'}
-                </div>
-              </div>
-            </div>
+          {/* Human AI Avatar Stage with Live Speaking Soundwave Ring & Equalizer */}
+          <div className="p-4 bg-gradient-to-b from-[#0f2924] via-[#0d1c36] to-[#0b1326] border-b border-slate-800 flex flex-col items-center text-center relative">
             <button
               type="button"
               onClick={() => {
                 stopSpeech();
                 setAgentOpen(false);
               }}
-              className="p-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300"
+              className="absolute top-3 right-3 p-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-300"
             >
               <X className="w-4 h-4" />
             </button>
+
+            <div className="relative w-20 h-20 flex items-center justify-center">
+              {(speaking || listening) && (
+                <>
+                  <span className={`absolute inset-0 rounded-full animate-ping ${listening ? 'bg-rose-500/40' : 'bg-emerald-400/45'}`} />
+                  <span className={`absolute -inset-1.5 rounded-full border-2 ${listening ? 'border-rose-400/80' : 'border-emerald-400/80'} animate-pulse`} />
+                </>
+              )}
+              <img
+                src="/fleetmind-avatar.jpg"
+                alt="FleetMind AI Voice Avatar"
+                className={`relative w-20 h-20 rounded-full object-cover ring-2 shadow-[0_0_28px_rgba(16,185,129,0.45)] transition-transform duration-300 ${
+                  speaking ? 'ring-emerald-400 scale-[1.04]' : listening ? 'ring-rose-400 scale-[1.03]' : 'ring-amber-400/60'
+                }`}
+              />
+            </div>
+
+            <div className="font-black text-sm text-white mt-2.5 flex items-center gap-1.5">
+              FleetMind AI Assistant
+              <span className={`w-2 h-2 rounded-full ${listening ? 'bg-rose-400 animate-pulse' : speaking ? 'bg-emerald-400 animate-pulse' : 'bg-sky-400'}`} />
+            </div>
+
+            {/* Live animated voice equalizer bars */}
+            <div className="flex items-end justify-center gap-1 h-4 mt-1.5" aria-hidden="true">
+              {[0.4, 0.9, 0.6, 1.0, 0.7, 0.95, 0.45].map((h, idx) => (
+                <span
+                  key={idx}
+                  className={`w-1 rounded-full transition-all ${
+                    listening
+                      ? 'bg-rose-400 animate-pulse'
+                      : speaking
+                      ? 'bg-emerald-400 animate-pulse'
+                      : 'bg-slate-600'
+                  }`}
+                  style={{
+                    height: speaking || listening ? `${Math.round(h * 15)}px` : '4px',
+                    animationDelay: `${idx * 90}ms`,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="text-[11px] font-semibold text-emerald-300 mt-1">
+              {listening ? 'Listening to you…' : speaking ? 'Speaking live…' : 'Ask by voice or tap below'}
+            </div>
           </div>
 
           {/* Live Metric Snapshot Pills */}
