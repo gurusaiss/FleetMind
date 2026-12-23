@@ -81,7 +81,7 @@ const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string
     email: 'admin@fleetmind.in',
     password: 'admin',
     badge: 'ADMIN',
-    desc: 'Full control: plan routes, map, cost, re-plan & batch files',
+    desc: 'Routes • Map • Cost',
     color: 'from-emerald-500/20 to-teal-500/10 border-emerald-500/40',
   },
   {
@@ -91,7 +91,7 @@ const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string
     password: 'driver',
     badge: 'DRIVER',
     vehicleId: 'V-01',
-    desc: 'Simple Telugu/English stops, mark delivered & breakdown SOS',
+    desc: 'Stops • Telugu • SOS',
     color: 'from-sky-500/20 to-blue-500/10 border-sky-500/40',
   },
   {
@@ -99,8 +99,8 @@ const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string
     name: 'B. Mohanty',
     email: 'agent@fleetmind.in',
     password: 'agent',
-    badge: 'TRUCK AGENT',
-    desc: 'Post empty return trucks, accept bulk loads & SOS calls',
+    badge: 'AGENT',
+    desc: 'Return Loads • SOS',
     color: 'from-amber-500/20 to-orange-500/10 border-amber-500/40',
   },
   {
@@ -108,8 +108,8 @@ const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string
     name: 'Lakshmi Catering',
     email: 'customer@fleetmind.in',
     password: 'user',
-    badge: 'CUSTOMER',
-    desc: 'Book trucks for hotels, marriages, events & bulk deliveries',
+    badge: 'BUYER',
+    desc: 'Book Trucks • Bulk',
     color: 'from-violet-500/20 to-purple-500/10 border-violet-500/40',
   },
 ];
@@ -616,32 +616,33 @@ export default function App() {
             </div>
           </div>
 
-          {/* Right: Clean Role Cards (no "Instant Demo Access" text clutter) */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="grid sm:grid-cols-2 gap-4">
+          {/* Right: Clean Role Cards + Animated Logistics Scene */}
+          <div className="lg:col-span-6 space-y-4 flex flex-col justify-center">
+            <div className="grid sm:grid-cols-2 gap-3.5">
               {DEMO_ACCOUNTS.map((acct) => (
                 <button
                   key={acct.role}
                   type="button"
                   onClick={() => signInAs({ role: acct.role, name: acct.name, email: acct.email, badge: acct.badge, vehicleId: acct.vehicleId })}
-                  className={`card-3d text-left p-5 rounded-2xl border bg-gradient-to-br ${acct.color} flex flex-col justify-between space-y-3 shadow-xl`}
+                  className={`card-3d text-left p-4 rounded-2xl border bg-gradient-to-br ${acct.color} flex flex-col justify-between space-y-2 shadow-xl`}
                 >
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/35 text-white tracking-wider">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/35 text-white tracking-wider">
                         {acct.badge}
                       </span>
                       <User className="w-4 h-4 text-white/85" />
                     </div>
-                    <div className="font-extrabold text-base text-white mt-3">{acct.name}</div>
-                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">{acct.desc}</p>
+                    <div className="font-extrabold text-sm sm:text-base text-white mt-2">{acct.name}</div>
+                    <p className="text-[11px] font-medium text-slate-300 mt-0.5">{acct.desc}</p>
                   </div>
-                  <div className="text-[11px] font-mono text-slate-300/90 pt-2 border-t border-white/10">
+                  <div className="text-[10px] font-mono text-slate-300/80 pt-1.5 border-t border-white/10">
                     {acct.email} / {acct.password}
                   </div>
                 </button>
               ))}
             </div>
+            <LogisticsScene variant="login" className="opacity-90 hidden sm:block" />
           </div>
         </div>
       </div>
@@ -881,88 +882,72 @@ export default function App() {
                       ? `${activePlan.optimized.metrics.served_count} of ${shipments.length} orders ready with ${activePlan.optimized.metrics.vehicles_deployed} trucks`
                       : `${shipments.length} orders waiting across ${depots.filter((d) => d.active).length} hubs`}
                   </h2>
-                  <p className="text-sm text-slate-300">
-                    {deliveredIds.length > 0 ? `Live Driver Progress: ${deliveredIds.length} stop(s) marked delivered.` : 'Tap “Plan Today’s Routes” to optimize trucks and send stops to drivers.'}
+                  <p className="text-xs font-semibold text-emerald-300">
+                    {deliveredIds.length > 0 ? `${deliveredIds.length} delivered` : 'Ready to optimize'}
                   </p>
                 </div>
                 <div className="relative z-10 flex gap-3">
-                  <button onClick={() => setTab('map')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-white/10 hover:bg-white/15 text-white flex items-center gap-2"><MapPin className="w-4 h-4 text-emerald-400" /> View Map</button>
-                  <button onClick={() => setTab('drivers')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-[#06210f] flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Send to Drivers</button>
+                  <button onClick={() => setTab('map')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-white/10 hover:bg-white/15 text-white flex items-center gap-2"><MapPin className="w-4 h-4 text-emerald-400" /> Map</button>
+                  <button onClick={() => setTab('drivers')} className="px-5 py-3 rounded-2xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-[#06210f] flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Drivers</button>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <BigTile icon={<Truck className="w-6 h-6 text-emerald-400" />} label="Trucks Needed" value={activePlan ? `${activePlan.optimized.metrics.vehicles_deployed}` : `${vehicles.filter((v) => v.available).length}`} hint={activePlan ? `Down from ${activePlan.baseline.metrics.vehicles_deployed} trucks` : 'Ready now'} />
-                <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="Total Distance" value={activePlan ? `${activePlan.optimized.metrics.total_distance_km} km` : '—'} hint={activePlan ? `${activePlan.comparison.pct_dist_saved}% shorter` : 'Tap Plan Routes'} />
-                <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="Cost Per Shop" value={activePlan ? `₹${Math.round(activePlan.optimized.metrics.cost_per_delivery_inr)}` : '—'} hint={activePlan ? `Old: ₹${Math.round(activePlan.baseline.metrics.cost_per_delivery_inr)}` : 'Fuel + truck cost'} />
-                <BigTile icon={<CheckCircle2 className="w-6 h-6 text-teal-400" />} label="Truck Fullness" value={activePlan ? `${activePlan.optimized.metrics.weight_utilization_pct}%` : '—'} hint={activePlan ? `Old: ${activePlan.baseline.metrics.weight_utilization_pct}%` : 'Less empty space'} />
+                <BigTile icon={<Truck className="w-6 h-6 text-emerald-400" />} label="Trucks" value={activePlan ? `${activePlan.optimized.metrics.vehicles_deployed}` : `${vehicles.filter((v) => v.available).length}`} hint={activePlan ? `was ${activePlan.baseline.metrics.vehicles_deployed}` : 'Ready'} />
+                <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="Distance" value={activePlan ? `${activePlan.optimized.metrics.total_distance_km} km` : '—'} hint={activePlan ? `-${activePlan.comparison.pct_dist_saved}%` : 'Plan first'} />
+                <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="Cost / Shop" value={activePlan ? `₹${Math.round(activePlan.optimized.metrics.cost_per_delivery_inr)}` : '—'} hint={activePlan ? `was ₹${Math.round(activePlan.baseline.metrics.cost_per_delivery_inr)}` : 'Fuel + fleet'} />
+                <BigTile icon={<CheckCircle2 className="w-6 h-6 text-teal-400" />} label="Fill %" value={activePlan ? `${activePlan.optimized.metrics.weight_utilization_pct}%` : '—'} hint={activePlan ? `was ${activePlan.baseline.metrics.weight_utilization_pct}%` : 'Capacity'} />
               </div>
 
-              {/* Guided 4-Step Sequential Workflow (Input -> Plan & Map -> Dispatch -> SOS & Network) */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-400" /> How It Works — Step by Step
-                  </h3>
-                  <span className="text-xs text-slate-400">Tap any step to edit inputs or view details</span>
-                </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <button
-                    onClick={() => setTab('setup')}
-                    className="card-3d text-left p-5 rounded-2xl bg-[#101624] border border-slate-800 hover:border-emerald-500/50 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-black tracking-wider">STEP 1</span>
-                      <Warehouse className="w-4 h-4 text-emerald-400" />
-                    </div>
-                    <div className="font-extrabold text-base text-white">Inputs &amp; Edit Data</div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      {depots.length} Hubs • {vehicles.length} Trucks • {shipments.length} Orders. Add, edit, or upload CSV.
-                    </p>
-                  </button>
+              {/* 4-Step Flow Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <button
+                  onClick={() => setTab('setup')}
+                  className="card-3d text-left p-4 rounded-2xl bg-[#101624] border border-slate-800 hover:border-emerald-500/50 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-black">01</span>
+                    <Warehouse className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <div className="font-extrabold text-sm text-white">Inputs</div>
+                  <p className="text-[11px] text-slate-400">{depots.length} Hubs • {vehicles.length} Trucks • {shipments.length} Orders</p>
+                </button>
 
-                  <button
-                    onClick={() => setTab('map')}
-                    className="card-3d text-left p-5 rounded-2xl bg-[#101624] border border-slate-800 hover:border-sky-500/50 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px] font-black tracking-wider">STEP 2</span>
-                      <MapPin className="w-4 h-4 text-sky-400" />
-                    </div>
-                    <div className="font-extrabold text-base text-white">Routes &amp; Map</div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      Compare old vs smart routes, truck loads &amp; live road paths.
-                    </p>
-                  </button>
+                <button
+                  onClick={() => setTab('map')}
+                  className="card-3d text-left p-4 rounded-2xl bg-[#101624] border border-slate-800 hover:border-sky-500/50 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px] font-black">02</span>
+                    <MapPin className="w-4 h-4 text-sky-400" />
+                  </div>
+                  <div className="font-extrabold text-sm text-white">Routes &amp; Map</div>
+                  <p className="text-[11px] text-slate-400">Map • Compare</p>
+                </button>
 
-                  <button
-                    onClick={() => setTab('drivers')}
-                    className="card-3d text-left p-5 rounded-2xl bg-[#101624] border border-slate-800 hover:border-amber-500/50 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[10px] font-black tracking-wider">STEP 3</span>
-                      <MessageCircle className="w-4 h-4 text-amber-400" />
-                    </div>
-                    <div className="font-extrabold text-base text-white">Dispatch Drivers</div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      Send Telugu / English stop lists via WhatsApp &amp; track settlement.
-                    </p>
-                  </button>
+                <button
+                  onClick={() => setTab('drivers')}
+                  className="card-3d text-left p-4 rounded-2xl bg-[#101624] border border-slate-800 hover:border-amber-500/50 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[10px] font-black">03</span>
+                    <MessageCircle className="w-4 h-4 text-amber-400" />
+                  </div>
+                  <div className="font-extrabold text-sm text-white">Dispatch</div>
+                  <p className="text-[11px] text-slate-400">Telugu • WhatsApp</p>
+                </button>
 
-                  <button
-                    onClick={() => setTab('nearby')}
-                    className="card-3d text-left p-5 rounded-2xl bg-[#101624] border border-slate-800 hover:border-rose-500/50 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[10px] font-black tracking-wider">STEP 4</span>
-                      <AlertTriangle className="w-4 h-4 text-rose-400" />
-                    </div>
-                    <div className="font-extrabold text-base text-white">SOS &amp; Rescue</div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      Offline SOS beacon, SMS fallback, nearby trucks &amp; agent board.
-                    </p>
-                  </button>
-                </div>
+                <button
+                  onClick={() => setTab('nearby')}
+                  className="card-3d text-left p-4 rounded-2xl bg-[#101624] border border-slate-800 hover:border-rose-500/50 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[10px] font-black">04</span>
+                    <AlertTriangle className="w-4 h-4 text-rose-400" />
+                  </div>
+                  <div className="font-extrabold text-sm text-white">SOS &amp; Agents</div>
+                  <p className="text-[11px] text-slate-400">Offline SOS • Rescue</p>
+                </button>
               </div>
 
               {activePlan && (

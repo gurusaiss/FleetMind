@@ -199,8 +199,8 @@ export const OfflineSosPanel: React.FC<OfflineSosPanelProps> = ({
             <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-base text-white">Offline / Weak-Signal SOS Beacon</h3>
-            <p className="text-xs text-slate-400">Works with zero internet via local queue, encrypted packet &amp; SMS fallback.</p>
+            <h3 className="font-extrabold text-base text-white">Offline SOS</h3>
+            <p className="text-xs text-slate-400">Queue • AES-256 • No-Data SMS</p>
           </div>
         </div>
 
@@ -345,8 +345,9 @@ export const OfflineSosPanel: React.FC<OfflineSosPanelProps> = ({
       )}
 
       {/* Honest Platform Note for Native Bluetooth / Wi-Fi Direct */}
-      <div className="text-[11px] text-slate-400 leading-relaxed bg-[#080c15]/70 border border-slate-800/70 rounded-xl px-3.5 py-2.5">
-        <strong className="text-slate-200">Offline radio note:</strong> This web app runs the encrypted <span className="font-mono">0x06</span> SOS queue, 30-min auto-sync, GPS capture, and no-data SMS fallback directly in any browser. Direct offline <strong>Bluetooth RFCOMM &amp; Wi-Fi Direct voice calls</strong> (from <span className="font-mono">p2p-vois</span>) require pairing with the Android native app.
+      <div className="text-[11px] text-slate-400 bg-[#080c15]/70 border border-slate-800/70 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2">
+        <span>Web: Queue • GPS • SMS</span>
+        <span className="text-slate-300 font-semibold">Android: Wi-Fi Direct / BT</span>
       </div>
     </div>
   );
