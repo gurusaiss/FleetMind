@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight, Play, RotateCcw } from 'lucide-react';
 import { FleetMindIntro } from './intro/FleetMindIntro';
 
 interface OpeningStoryProps {
@@ -7,14 +7,17 @@ interface OpeningStoryProps {
 }
 
 /**
- * Strictly one-pass two-stage opening sequence.
- * Guarantees ALL video and Web Audio sound stops immediately on exit/skip.
+ * Strictly one-pass two-stage opening sequence with GUARANTEED audio:
+ * Browsers block unmuted autoplay before the first click, so we show a
+ * crisp "Start with Sound" button over the live first frame. One click
+ * unlocks 100% volume for Stage 1 video -> Stage 2 cinematic SFX ->
+ * stops every audio source instantly when entering Login / Sign Up.
  */
 export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
+  const [started, setStarted] = useState(false);
   const [stage, setStage] = useState<'video' | 'cinematic'>('video');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoProgress, setVideoProgress] = useState(0);
-  const [needsTap, setNeedsTap] = useState(false);
 
   const stopVideo = useCallback(() => {
     const v = videoRef.current;
@@ -38,45 +41,22 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
     setStage('cinematic');
   }, [stopVideo]);
 
-  useEffect(() => {
-    if (stage !== 'video') return;
+  const startWithAudio = () => {
     const v = videoRef.current;
-    if (!v) return;
-    let active = true;
-    v.muted = false;
-
-    const unlock = () => {
-      if (!active) return;
+    setStarted(true);
+    if (v) {
       v.muted = false;
-      setNeedsTap(false);
+      v.volume = 1;
+      v.currentTime = 0;
       v.play().catch(() => {});
-    };
+    }
+  };
 
-    v.play()
-      .then(() => {
-        if (active) setNeedsTap(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        v.muted = true;
-        setNeedsTap(true);
-        v.play().catch(() => {});
-        window.addEventListener('pointerdown', unlock, { once: true });
-        window.addEventListener('keydown', unlock, { once: true });
-      });
-
+  useEffect(() => {
     return () => {
-      active = false;
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-      try {
-        v.pause();
-        v.muted = true;
-      } catch {
-        // ignore
-      }
+      stopVideo();
     };
-  }, [stage]);
+  }, [stopVideo]);
 
   if (stage === 'cinematic') {
     return <FleetMindIntro onComplete={onEnterStable} initialMuted={false} />;
@@ -87,7 +67,9 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
     if (!v) return;
     v.currentTime = 0;
     v.muted = false;
+    v.volume = 1;
     setVideoProgress(0);
+    setStarted(true);
     v.play().catch(() => {});
   };
 
@@ -102,7 +84,7 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
       <video
         ref={videoRef}
         src="/fleetmind-intro.mp4"
-        autoPlay
+        poster="/intro-scene-1.jpg"
         playsInline
         preload="auto"
         onTimeUpdate={handleTimeUpdate}
@@ -110,25 +92,54 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
         className="w-full h-full object-cover"
       />
 
-      <div className="fixed top-4 right-4 z-[9999] flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={replay}
-          aria-label="Replay intro video"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap bg-black/70 hover:bg-black/90 text-white border border-white/25 backdrop-blur-md shadow-xl transition"
+      {/* Guaranteed Audio Unlock Curtain (one click unlocks Stage 1 + Stage 2 audio!) */}
+      {!started && (
+        <div
+          onClick={startWithAudio}
+          className="fixed inset-0 z-[9995] bg-black/45 backdrop-blur-[2px] flex flex-col items-center justify-center gap-5 cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Replay</span>
-        </button>
+          <img
+            src="/fleetmind-logo.png"
+            alt="FleetMind"
+            className="w-20 h-20 rounded-full object-cover shadow-[0_0_40px_rgba(245,158,11,0.55)] ring-2 ring-amber-400/50"
+          />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              startWithAudio();
+            }}
+            className="fm-btn-shimmer inline-flex items-center gap-3 px-8 py-4 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#041d11] font-black text-base shadow-[0_0_36px_rgba(16,185,129,0.65)] transition transform hover:scale-105"
+          >
+            <Play className="w-5 h-5 fill-current" /> Start FleetMind
+          </button>
+        </div>
+      )}
 
-        <button
-          type="button"
-          onClick={goToCinematic}
-          className="fm-btn-shimmer inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black whitespace-nowrap bg-emerald-500 hover:bg-emerald-400 text-[#041d11] shadow-[0_0_20px_rgba(16,185,129,0.55)] transition"
-        >
-          <span>Next</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+      {/* Top-right compact controls */}
+      <div className="fixed top-4 right-4 z-[9999] flex flex-wrap items-center justify-end gap-2">
+        {started && (
+          <>
+            <button
+              type="button"
+              onClick={replay}
+              aria-label="Replay intro video"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap bg-black/70 hover:bg-black/90 text-white border border-white/25 backdrop-blur-md shadow-xl transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Replay</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={goToCinematic}
+              className="fm-btn-shimmer inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black whitespace-nowrap bg-emerald-500 hover:bg-emerald-400 text-[#041d11] shadow-[0_0_20px_rgba(16,185,129,0.55)] transition"
+            >
+              <span>Next</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </>
+        )}
 
         <button
           type="button"
@@ -139,13 +150,7 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
         </button>
       </div>
 
-      {/* Auto-vanishing subtle prompt ONLY if browser blocked unmuted autoplay */}
-      {needsTap && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2 rounded-full bg-black/75 border border-amber-400/50 text-amber-200 text-xs font-bold backdrop-blur-md animate-pulse pointer-events-none">
-          Tap anywhere for audio
-        </div>
-      )}
-
+      {/* Live Video Progress Bar */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[4px] bg-white/15 z-[9998]">
         <div
           className="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-blue-500 transition-all duration-100"
