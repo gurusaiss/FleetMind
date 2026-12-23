@@ -190,12 +190,12 @@ export const RouteMap: React.FC<Props> = ({
           <span>{mapStyle === 'street' ? 'Dark' : 'Street'}</span>
         </button>
 
-        {/* Routes */}
+        {/* Routes: 'All' shows every truck; clicking a specific truck shows ONLY that truck */}
         {routes.map((rt, idx) => {
           const color = ROUTE_COLORS[idx % ROUTE_COLORS.length];
           const isAll = !selectedVehicleId;
           const isFocused = selectedVehicleId === rt.vehicle_id;
-          const dimmed = !isAll && !isFocused;
+          if (!isAll && !isFocused) return null;
           const positions =
             rt.polyline && rt.polyline.length > 1
               ? rt.polyline
@@ -212,7 +212,7 @@ export const RouteMap: React.FC<Props> = ({
                 pathOptions={{
                   color,
                   weight: isFocused ? 5.5 : 3.5,
-                  opacity: dimmed ? 0.14 : isFocused ? 0.96 : 0.78,
+                  opacity: isFocused ? 0.96 : 0.82,
                 }}
                 eventHandlers={{
                   click: () => onSelectVehicle(isFocused ? null : rt.vehicle_id),
@@ -237,8 +237,8 @@ export const RouteMap: React.FC<Props> = ({
                 <Marker
                   key={st.shipment_id}
                   position={[st.lat, st.lon]}
-                  icon={makeStopIcon(sIdx + 1, color, isFocused, dimmed)}
-                  zIndexOffset={isFocused ? 500 : dimmed ? 0 : 100}
+                  icon={makeStopIcon(sIdx + 1, color, isFocused, false)}
+                  zIndexOffset={isFocused ? 500 : 100}
                 >
                   <Tooltip direction="top" offset={[0, -10]}>
                     <span className="text-xs font-semibold">
