@@ -465,59 +465,48 @@
   50% { transform: scale(1.35); opacity: 1; }
 }
 
-.fm-seq-track {
+/* 2 spaced trucks per edge, strictly Start -> End, never exceeding END wheel */
+.fm-perim-h {
   position: absolute;
-  top: 0;
-  opacity: 0;
+  top: 2px;
+  left: -72px;
   will-change: transform, opacity;
 }
-/* Top edge: 0%-48% Truck 1, then 50%-98% Truck 2 (zero overlap!) */
-.fm-seq-top-1 { left: -82px; animation: fm-seq-lr-first 10s linear infinite; }
-.fm-seq-top-2 { left: -82px; animation: fm-seq-lr-second 10s linear infinite; }
-/* Bottom edge: 0%-48% Left->Right, then 50%-98% OPPOSITE Right->Left (turn-based!) */
-.fm-seq-bot-lr { left: -82px; animation: fm-seq-lr-first 10s linear infinite; }
-.fm-seq-bot-rl { right: -82px; animation: fm-seq-rl-second 10s linear infinite; }
-
-@keyframes fm-seq-lr-first {
+.fm-perim-top-1 { animation: fm-perim-lr 8s linear infinite; }
+.fm-perim-top-2 { animation: fm-perim-lr 8s linear infinite -4s; }
+.fm-perim-bot-1 { animation: fm-perim-lr 8s linear infinite -2s; }
+.fm-perim-bot-2 { animation: fm-perim-lr 8s linear infinite -6s; }
+@keyframes fm-perim-lr {
   0% { transform: translateX(0); opacity: 0; }
-  4% { opacity: 1; }
-  44% { opacity: 1; }
-  48% { transform: translateX(520px); opacity: 0; }
-  100% { transform: translateX(520px); opacity: 0; }
-}
-@keyframes fm-seq-lr-second {
-  0%, 50% { transform: translateX(0); opacity: 0; }
-  54% { opacity: 1; }
-  94% { opacity: 1; }
-  98%, 100% { transform: translateX(520px); opacity: 0; }
-}
-@keyframes fm-seq-rl-second {
-  0%, 50% { transform: translateX(0); opacity: 0; }
-  54% { opacity: 1; }
-  94% { opacity: 1; }
-  98%, 100% { transform: translateX(-520px); opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(465px); opacity: 0; }
 }
 
-.fm-seq-vert {
+.fm-perim-v {
   position: absolute;
-  left: -18px;
-  top: -80px;
-  opacity: 0;
+  left: -17px;
+  top: -70px;
   will-change: transform, opacity;
 }
-.fm-seq-right { animation: fm-seq-tb-first 10s linear infinite; }
-.fm-seq-left { animation: fm-seq-tb-second 10s linear infinite; }
-@keyframes fm-seq-tb-first {
-  0%, 15% { transform: translateY(0); opacity: 0; }
-  20% { opacity: 1; }
-  62% { opacity: 1; }
-  68%, 100% { transform: translateY(620px); opacity: 0; }
+.fm-perim-right-1 { animation: fm-perim-tb 8.4s linear infinite -1s; }
+.fm-perim-right-2 { animation: fm-perim-tb 8.4s linear infinite -5.2s; }
+.fm-perim-left-1 { animation: fm-perim-tb 8.4s linear infinite -0.2s; }
+.fm-perim-left-2 { animation: fm-perim-tb 8.4s linear infinite -4.4s; }
+@keyframes fm-perim-tb {
+  0% { transform: translateY(0); opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(515px); opacity: 0; }
 }
-@keyframes fm-seq-tb-second {
-  0%, 48% { transform: translateY(0); opacity: 0; }
-  52% { opacity: 1; }
-  92% { opacity: 1; }
-  98%, 100% { transform: translateY(620px); opacity: 0; }
+
+/* Hide scrollbars cleanly inside app workspace */
+.fm-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.fm-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Tactile button click/hover glow & sparkle feedback across entire site */

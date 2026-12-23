@@ -304,6 +304,7 @@ export default function App() {
 
   const handleLogout = () => {
     localStorage.removeItem('fm_auth_user');
+    setShowIntro(false); // Jump directly to Login / Sign Up — never replay intro on Switch Role
     setUser(null);
   };
 
@@ -648,10 +649,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#080c15] text-slate-50">
-      {/* SLEEK FULL-WIDTH TOP COMMAND BAR (No Generic Left Sidebar!) */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-[#090f1d]/90 backdrop-blur-xl border-b border-slate-800/80 px-4 sm:px-7 py-3">
+    <div className="h-[100dvh] overflow-hidden flex flex-col bg-[#080c15] text-slate-50 relative">
+      {/* Ultra-minimal Corner Header (NO left sidebar, NO bulky top navbar!) */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <header className="shrink-0 z-30 px-4 sm:px-7 py-3 flex items-center justify-between gap-3 bg-[#080c15]/80 backdrop-blur-md border-b border-slate-800/50">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             {/* Brand + Role Badge */}
             <div className="flex items-center gap-3">
@@ -728,30 +729,9 @@ export default function App() {
               </button>
             </div>
           </div>
-
-          {/* Horizontal Floating Pill Navigation Strip (replaces left sidebar) */}
-          <div className="max-w-7xl mx-auto mt-3 pt-2.5 border-t border-slate-800/60 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            {navItems.map((n) => {
-              const active = tab === n.id;
-              return (
-                <button
-                  key={n.id}
-                  onClick={() => setTab(n.id)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-2 border transition ${
-                    active
-                      ? 'bg-emerald-500 text-[#052214] border-emerald-400 fm-nav-pill-active'
-                      : 'bg-[#0e1526]/80 text-slate-300 border-slate-800 hover:border-emerald-500/45 hover:text-white hover:bg-[#131d33]'
-                  }`}
-                >
-                  {n.icon}
-                  <span>{n.label}</span>
-                </button>
-              );
-            })}
-          </div>
         </header>
 
-        <main key={tab} className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-7 py-6 space-y-6 overflow-y-auto animate-view">
+        <main key={tab} className="fm-no-scrollbar flex-1 w-full max-w-7xl mx-auto px-4 sm:px-7 pt-5 pb-28 space-y-6 overflow-y-auto animate-view">
           {backendError && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 text-sm text-red-200 flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 shrink-0" /> {backendError}
@@ -1522,8 +1502,36 @@ export default function App() {
         </main>
       </div>
 
+      {/* INNOVATIVE FLOATING GLASS COMMAND DOCK (Centered Bottom, Arc/macOS Style) */}
+      <nav
+        aria-label="Workspace navigation"
+        className="fixed left-1/2 -translate-x-1/2 bottom-4 z-40 max-w-[96vw] flex items-center gap-1.5 p-2 rounded-full bg-[#0b1325]/88 border border-slate-700/75 backdrop-blur-2xl shadow-[0_18px_50px_rgba(0,0,0,0.75)] overflow-x-auto fm-no-scrollbar"
+      >
+        {navItems.map((n) => {
+          const active = tab === n.id;
+          return (
+            <button
+              key={n.id}
+              onClick={() => setTab(n.id)}
+              title={n.label}
+              className={`relative px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all duration-200 ${
+                active
+                  ? 'bg-emerald-500 text-[#041d11] shadow-[0_0_24px_rgba(16,185,129,0.55)] scale-105'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10 hover:-translate-y-0.5'
+              }`}
+            >
+              {n.icon}
+              <span className={active ? 'inline' : 'hidden lg:inline'}>{n.label}</span>
+              {active && (
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-200" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
       {toast && (
-        <div className="fm-toast-pop fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-[#041d11] font-extrabold text-sm shadow-[0_12px_36px_rgba(16,185,129,0.45)] flex items-center gap-2 border border-emerald-200/60">
+        <div className="fm-toast-pop fixed top-16 right-5 z-50 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-[#041d11] font-extrabold text-sm shadow-[0_12px_36px_rgba(16,185,129,0.45)] flex items-center gap-2 border border-emerald-200/60">
           <Sparkles className="w-4 h-4 shrink-0" /> {toast}
         </div>
       )}
