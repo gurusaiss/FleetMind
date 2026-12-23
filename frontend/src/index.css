@@ -520,6 +520,16 @@
   100% { transform: translateY(112vh); opacity: 0; }
 }
 
+/* Smooth Login Convoy Road Motion (inspired by fleetmind-full-ui.zip) */
+.fm-convoy-runner {
+  animation: fm-convoy-cruise 10s linear infinite;
+  will-change: transform;
+}
+@keyframes fm-convoy-cruise {
+  0% { transform: translateX(-380px); }
+  100% { transform: translateX(620px); }
+}
+
 /* Tactile button click/hover glow & sparkle feedback across entire site */
 button, a {
   transition: transform 0.14s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;

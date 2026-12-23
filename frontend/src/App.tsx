@@ -706,7 +706,23 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <LogisticsScene variant="login" className="opacity-90 hidden sm:block" />
+
+            {/* Clean Convoy Road Strip (from fleetmind-full-ui.zip, replaces old isometric image) */}
+            <div className="relative pt-4 pb-1 overflow-hidden rounded-2xl bg-[#080f1d]/75 border border-slate-800/80 px-4">
+              <div className="fm-convoy-runner flex items-center gap-6">
+                <FleetTruckSvg color="emerald" label="FLEETMIND" direction="right" showBeam className="w-28 h-auto shrink-0 drop-shadow-[0_6px_14px_rgba(16,185,129,0.45)]" />
+                <FleetTruckSvg color="sky" label="FLEETMIND" direction="right" showBeam className="w-24 h-auto shrink-0 drop-shadow-[0_6px_14px_rgba(14,165,233,0.4)]" />
+                <FleetTruckSvg color="amber" label="FLEETMIND" direction="right" showBeam className="w-24 h-auto shrink-0 drop-shadow-[0_6px_14px_rgba(245,158,11,0.35)]" />
+              </div>
+              <div
+                aria-hidden="true"
+                className="w-full h-[10px] rounded-full mt-1"
+                style={{
+                  background:
+                    'repeating-linear-gradient(90deg, rgba(224,242,254,0.85) 0 18px, transparent 18px 34px) left 50% / 100% 2px no-repeat, linear-gradient(180deg, #334155 0%, #0f172a 100%)',
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
