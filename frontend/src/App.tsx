@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
+  Calendar,
   CheckCircle2,
   Clock,
   Download,
@@ -39,6 +40,7 @@ import {
 import { apiDelete, apiDownloadZip, apiGet, apiPost, apiUpload } from './api';
 import { CardBoundaryTrucks } from './components/CardBoundaryTrucks';
 import { ConvoyAuth } from './components/ConvoyAuth';
+import { ExchangeHub } from './components/ExchangeHub';
 import { FleetTruckSvg } from './components/FleetTruckSvg';
 import { playLoginTruckHorn } from './components/intro/IntroAudio';
 import { LogisticsScene } from './components/LogisticsScene';
@@ -69,7 +71,8 @@ type Tab =
   | 'my_route'
   | 'book_truck'
   | 'find_trucks'
-  | 'ops';
+  | 'ops'
+  | 'exchange';
 
 interface AuthUser {
   role: Role;
@@ -506,6 +509,7 @@ export default function App() {
     if (user.role === 'driver') {
       return [
         { id: 'my_route', label: 'Route', icon: <Navigation className="w-5 h-5" /> },
+        { id: 'exchange', label: 'Exchange', icon: <Calendar className="w-5 h-5" /> },
         { id: 'nearby', label: 'SOS', icon: <Wrench className="w-5 h-5" /> },
         { id: 'ops', label: 'Alerts', icon: <AlertTriangle className="w-5 h-5" /> },
       ];
@@ -513,6 +517,7 @@ export default function App() {
     if (user.role === 'agent') {
       return [
         { id: 'nearby', label: 'Loads', icon: <Truck className="w-5 h-5" /> },
+        { id: 'exchange', label: 'Exchange', icon: <Calendar className="w-5 h-5" /> },
         { id: 'map', label: 'Map', icon: <MapPin className="w-5 h-5" /> },
         { id: 'ops', label: 'Alerts', icon: <AlertTriangle className="w-5 h-5" /> },
       ];
@@ -527,6 +532,7 @@ export default function App() {
       { id: 'home', label: 'Home', icon: <Home className="w-5 h-5" /> },
       { id: 'setup', label: 'Fleet', icon: <Warehouse className="w-5 h-5" /> },
       { id: 'map', label: 'Map', icon: <MapPin className="w-5 h-5" /> },
+      { id: 'exchange', label: 'Exchange', icon: <Calendar className="w-5 h-5" /> },
       { id: 'drivers', label: 'Drivers', icon: <MessageCircle className="w-5 h-5" /> },
       { id: 'nearby', label: 'SOS', icon: <Truck className="w-5 h-5" /> },
       { id: 'ops', label: 'Ops', icon: <AlertTriangle className="w-5 h-5" /> },
@@ -1456,6 +1462,10 @@ export default function App() {
                 </div>
               )}
             </div>
+          )}
+          {/* EXCHANGE HUB: Depot Slot Booking, Driver on Demand, Truck Lease & Safety */}
+          {tab === 'exchange' && (
+            <ExchangeHub depots={depots} vehicles={vehicles} role={user.role} onNotify={notify} />
           )}
         </main>
       </div>
