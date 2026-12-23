@@ -2,9 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
-  GitBranch,
   Home,
-  ListChecks,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -13,7 +11,6 @@ import {
   Minimize2,
   Send,
   Sparkles,
-  Table2,
   Volume2,
   VolumeX,
   Warehouse,
@@ -32,7 +29,6 @@ export interface AvatarMetrics {
 }
 
 type OutputFormat = 'points' | 'table' | 'flowchart';
-type FormatPref = 'auto' | OutputFormat;
 
 interface TableRow {
   label: string;
@@ -207,7 +203,6 @@ export const VoiceAgentBubble: React.FC<VoiceAgentBubbleProps> = ({
   const [interimText, setInterimText] = useState('');
   const [speaking, setSpeaking] = useState(false);
   const [voiceLang, setVoiceLang] = useState<'en-IN' | 'te-IN'>('en-IN');
-  const [formatPref, setFormatPref] = useState<FormatPref>('auto');
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<ChatBubble[]>([]);
   const [busy, setBusy] = useState(false);
@@ -302,14 +297,10 @@ export const VoiceAgentBubble: React.FC<VoiceAgentBubbleProps> = ({
         title: 'Live Fleet Briefing',
         text: b.text,
         rows: b.rows,
-        format: formatPref === 'auto' ? 'table' : formatPref,
+        format: 'table',
       },
     ]);
     speak(b.speech);
-  };
-
-  const setMessageFormat = (id: string, format: OutputFormat) => {
-    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, format } : m)));
   };
 
   const askCopilot = async (q: string) => {
@@ -327,8 +318,7 @@ export const VoiceAgentBubble: React.FC<VoiceAgentBubbleProps> = ({
         question: clean,
       });
       const reply = res.answer || 'No route data yet — tap Plan Routes first.';
-      const chosen =
-        formatPref === 'auto' ? detectBestFormat(reply, clean, res.evidence) : formatPref;
+      const chosen = detectBestFormat(reply, clean, res.evidence);
       setMessages((prev) => [
         ...prev,
         {
@@ -350,7 +340,7 @@ export const VoiceAgentBubble: React.FC<VoiceAgentBubbleProps> = ({
           sender: 'ai',
           title: 'Offline Notice',
           text: fallback,
-          format: formatPref === 'auto' ? 'flowchart' : formatPref,
+          format: 'flowchart',
         },
       ]);
       speak(fallback);
@@ -660,40 +650,19 @@ export const VoiceAgentBubble: React.FC<VoiceAgentBubbleProps> = ({
                   </div>
                 ) : (
                   <div className="w-full max-w-[97%] rounded-2xl rounded-bl-sm bg-[#111b31] border border-slate-700/80 p-2.5 space-y-2 shadow-md">
-                    {/* Card Header: Title + Format Switcher + Speak */}
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800">
-                      <span className="text-[11px] font-extrabold text-white truncate max-w-[145px]">
+                    {/* Card Header: Title + Speak */}
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800">
+                      <span className="text-[11px] font-extrabold text-white truncate">
                         {m.title || 'AI Summary'}
                       </span>
-                      <div className="flex items-center gap-1">
-                        {([
-                          { id: 'points', label: 'Points', icon: <ListChecks className="w-3 h-3" /> },
-                          { id: 'table', label: 'Table', icon: <Table2 className="w-3 h-3" /> },
-                          { id: 'flowchart', label: 'Flow', icon: <GitBranch className="w-3 h-3" /> },
-                        ] as const).map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            onClick={() => setMessageFormat(m.id, f.id)}
-                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1 transition ${
-                              m.format === f.id
-                                ? 'bg-emerald-500 text-[#041d11]'
-                                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                            }`}
-                          >
-                            {f.icon}
-                            <span>{f.label}</span>
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => speak(m.text)}
-                          title="Read aloud"
-                          className="p-1 rounded-md bg-slate-800 hover:bg-sky-500/20 text-sky-300"
-                        >
-                          <Volume2 className="w-3 h-3" />
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speak(m.text)}
+                        title="Read aloud"
+                        className="p-1 rounded-md bg-slate-800 hover:bg-sky-500/20 text-sky-300 shrink-0"
+                      >
+                        <Volume2 className="w-3 h-3" />
+                      </button>
                     </div>
 
                     {/* Structured Body */}
@@ -721,40 +690,21 @@ export const VoiceAgentBubble: React.FC<VoiceAgentBubbleProps> = ({
             </div>
           )}
 
-          {/* Quick Question Chips */}
-          <div className="px-3.5 pb-1.5 flex flex-wrap gap-1.5">
-            {[
-              { label: 'Money saved?', q: 'How much money did optimization save?' },
-              { label: 'Busiest hub?', q: 'Which depot has the highest workload?' },
-              { label: 'Underused truck?', q: 'Which vehicle is most underutilized?' },
-            ].map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => askCopilot(p.q)}
-                className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-200 border border-slate-700 transition"
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Preferred Output Format + Voice Language Selector */}
-          <div className="px-3.5 pb-2 flex items-center justify-between gap-2 text-[10px]">
-            <div className="flex items-center gap-1">
-              <span className="text-slate-400 font-semibold mr-0.5">Reply:</span>
-              {(['auto', 'points', 'table', 'flowchart'] as const).map((pref) => (
+          {/* Quick Question Chips + Voice Language */}
+          <div className="px-3.5 pb-2 flex items-center justify-between gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: 'Money saved?', q: 'How much money did optimization save?' },
+                { label: 'Busiest hub?', q: 'Which depot has the highest workload?' },
+                { label: 'Underused truck?', q: 'Which vehicle is most underutilized?' },
+              ].map((p) => (
                 <button
-                  key={pref}
+                  key={p.label}
                   type="button"
-                  onClick={() => setFormatPref(pref)}
-                  className={`px-2 py-0.5 rounded-full font-bold capitalize border transition ${
-                    formatPref === pref
-                      ? 'bg-sky-500/25 border-sky-400 text-sky-200'
-                      : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
-                  }`}
+                  onClick={() => askCopilot(p.q)}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-200 border border-slate-700 transition"
                 >
-                  {pref === 'flowchart' ? 'Flow' : pref}
+                  {p.label}
                 </button>
               ))}
             </div>
@@ -762,7 +712,7 @@ export const VoiceAgentBubble: React.FC<VoiceAgentBubbleProps> = ({
               type="button"
               onClick={() => setVoiceLang((l) => (l === 'en-IN' ? 'te-IN' : 'en-IN'))}
               title="Switch voice language"
-              className="px-2 py-0.5 rounded-full font-extrabold bg-slate-900 border border-amber-400/40 text-amber-300 hover:bg-amber-500/15"
+              className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-900 border border-amber-400/40 text-amber-300 hover:bg-amber-500/15 shrink-0"
             >
               {voiceLang === 'en-IN' ? 'EN' : 'TE'}
             </button>
