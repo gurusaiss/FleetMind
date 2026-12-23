@@ -67,22 +67,13 @@ export const FleetMindBrandReveal: React.FC<FleetMindBrandRevealProps> = ({ t, o
         }}
         className="relative flex flex-col items-center gap-4"
       >
-        <div className="relative w-16 h-16 sm:w-20 sm:h-20">
-          <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-emerald-400/35 to-blue-500/35 blur-xl" />
-          <svg viewBox="0 0 80 80" className="relative w-full h-full drop-shadow-[0_0_24px_rgba(16,185,129,0.65)]">
-            <rect x="6" y="6" width="68" height="68" rx="18" fill="#0a1222" stroke="url(#fm-emblem-grad)" strokeWidth="2.5" />
-            <defs>
-              <linearGradient id="fm-emblem-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#10B981" />
-                <stop offset="100%" stopColor="#3B82F6" />
-              </linearGradient>
-            </defs>
-            <path d="M 22 54 L 32 26 L 46 42 L 58 24" fill="none" stroke="url(#fm-emblem-grad)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="22" cy="54" r="5" fill="#10B981" />
-            <circle cx="32" cy="26" r="5" fill="#F8FAFC" />
-            <circle cx="46" cy="42" r="5" fill="#3B82F6" />
-            <circle cx="58" cy="24" r="5" fill="#10B981" />
-          </svg>
+        <div className="relative w-20 h-20 sm:w-24 sm:h-24">
+          <div className="absolute inset-0 rounded-full bg-amber-400/25 blur-xl" />
+          <img
+            src="/fleetmind-logo.png"
+            alt="FleetMind logo"
+            className="relative w-full h-full rounded-full object-cover shadow-[0_0_32px_rgba(245,158,11,0.55)] ring-2 ring-amber-400/40"
+          />
         </div>
 
         <h1

@@ -215,6 +215,21 @@ export default function App() {
   const [newMech, setNewMech] = useState({ name: '', area: 'Autonagar', specialty: 'Engine / Tyre / Breakdown', phone: '' });
 
   const [dropTruckKey, setDropTruckKey] = useState(0);
+  const [navOpen, setNavOpen] = useState(false);
+
+  // Global Ctrl+K / Cmd+K shortcut to open the Command Palette
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setNavOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setNavOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -471,39 +486,39 @@ export default function App() {
       ? activePlan.baseline.routes
       : [];
 
-  // Role-specific navigation
+  // Role-specific simplified 1-word navigation
   const navItems = useMemo<{ id: Tab; label: string; icon: React.ReactNode }[]>(() => {
     if (!user) return [];
     if (user.role === 'driver') {
       return [
-        { id: 'my_route', label: 'My Route', icon: <Navigation className="w-5 h-5" /> },
-        { id: 'nearby', label: 'Breakdown SOS', icon: <Wrench className="w-5 h-5" /> },
-        { id: 'ops', label: 'Alerts & Mechanics', icon: <AlertTriangle className="w-5 h-5" /> },
+        { id: 'my_route', label: 'Route', icon: <Navigation className="w-5 h-5" /> },
+        { id: 'nearby', label: 'SOS', icon: <Wrench className="w-5 h-5" /> },
+        { id: 'ops', label: 'Alerts', icon: <AlertTriangle className="w-5 h-5" /> },
       ];
     }
     if (user.role === 'agent') {
       return [
-        { id: 'nearby', label: 'Truck & Load Board', icon: <Truck className="w-5 h-5" /> },
-        { id: 'map', label: 'Vizag Map', icon: <MapPin className="w-5 h-5" /> },
-        { id: 'ops', label: 'Alerts & Mechanics', icon: <AlertTriangle className="w-5 h-5" /> },
+        { id: 'nearby', label: 'Loads', icon: <Truck className="w-5 h-5" /> },
+        { id: 'map', label: 'Map', icon: <MapPin className="w-5 h-5" /> },
+        { id: 'ops', label: 'Alerts', icon: <AlertTriangle className="w-5 h-5" /> },
       ];
     }
     if (user.role === 'customer') {
       return [
-        { id: 'book_truck', label: 'Book a Truck', icon: <Package className="w-5 h-5" /> },
-        { id: 'find_trucks', label: 'Nearby Trucks', icon: <Truck className="w-5 h-5" /> },
+        { id: 'book_truck', label: 'Book', icon: <Package className="w-5 h-5" /> },
+        { id: 'find_trucks', label: 'Trucks', icon: <Truck className="w-5 h-5" /> },
       ];
     }
     return [
       { id: 'home', label: 'Home', icon: <Home className="w-5 h-5" /> },
-      { id: 'map', label: 'Routes Map', icon: <MapPin className="w-5 h-5" /> },
-      { id: 'drivers', label: 'Driver Sheets', icon: <MessageCircle className="w-5 h-5" /> },
-      { id: 'nearby', label: 'Agent Hub & SOS', icon: <Truck className="w-5 h-5" /> },
-      { id: 'ops', label: 'Settlement & Alerts', icon: <AlertTriangle className="w-5 h-5" /> },
-      { id: 'changes', label: 'Quick Re-Plan', icon: <Zap className="w-5 h-5" /> },
-      { id: 'savings', label: 'Cost & Savings', icon: <BarChart3 className="w-5 h-5" /> },
-      { id: 'setup', label: 'Orders & Fleet', icon: <Warehouse className="w-5 h-5" /> },
-      { id: 'files', label: 'Batch Files', icon: <FileSpreadsheet className="w-5 h-5" /> },
+      { id: 'setup', label: 'Fleet', icon: <Warehouse className="w-5 h-5" /> },
+      { id: 'map', label: 'Map', icon: <MapPin className="w-5 h-5" /> },
+      { id: 'drivers', label: 'Drivers', icon: <MessageCircle className="w-5 h-5" /> },
+      { id: 'nearby', label: 'SOS', icon: <Truck className="w-5 h-5" /> },
+      { id: 'ops', label: 'Ops', icon: <AlertTriangle className="w-5 h-5" /> },
+      { id: 'changes', label: 'Re-Plan', icon: <Zap className="w-5 h-5" /> },
+      { id: 'savings', label: 'Savings', icon: <BarChart3 className="w-5 h-5" /> },
+      { id: 'files', label: 'Files', icon: <FileSpreadsheet className="w-5 h-5" /> },
     ];
   }, [user]);
 
@@ -541,14 +556,16 @@ export default function App() {
                 <div className="relative rounded-3xl border border-slate-700/80 bg-[#0d1424]/95 backdrop-blur-xl shadow-[0_24px_70px_rgba(0,0,0,0.75)] p-6 sm:p-7 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#06210f] font-black text-base shadow-lg shadow-emerald-500/25">
-                        FM
-                      </div>
+                      <img
+                        src="/fleetmind-logo.png"
+                        alt="FleetMind logo"
+                        className="w-11 h-11 rounded-full object-cover shadow-[0_0_20px_rgba(245,158,11,0.45)] ring-1 ring-amber-400/40"
+                      />
                       <div>
                         <h1 className="text-lg font-black tracking-tight text-white leading-none">
-                          FLEET<span className="text-emerald-400">MIND</span>
+                          FLEET<span className="text-amber-400">MIND</span>
                         </h1>
-                        <p className="text-[11px] text-emerald-300/90 font-medium mt-0.5">Smart Delivery &amp; Fleet Platform</p>
+                        <p className="text-[11px] text-emerald-300/90 font-medium mt-0.5">Smart Fleet Platform</p>
                       </div>
                     </div>
                     <button
@@ -700,24 +717,37 @@ export default function App() {
     <div className="h-[100dvh] overflow-hidden flex flex-col bg-[#080c15] text-slate-50 relative">
       {/* Ultra-minimal Corner Header (NO left sidebar, NO bulky top navbar!) */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="shrink-0 z-30 px-4 sm:px-7 py-3 flex items-center justify-between gap-3 bg-[#080c15]/80 backdrop-blur-md border-b border-slate-800/50">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            {/* Brand + Role Badge */}
+        <header className="shrink-0 z-30 px-4 sm:px-6 lg:px-8 py-3 bg-[#080c15]/85 backdrop-blur-md border-b border-slate-800/50">
+          <div className="w-full flex flex-wrap items-center justify-between gap-3">
+            {/* Brand + Single Clean Command Palette Trigger */}
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setTab(DEFAULT_TAB_BY_ROLE[user.role])}
                 className="flex items-center gap-2.5 group"
               >
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#052214] font-black text-sm shadow-lg shadow-emerald-500/25 group-hover:scale-105 transition">
-                  FM
-                </div>
+                <img
+                  src="/fleetmind-logo.png"
+                  alt="FleetMind logo"
+                  className="w-9 h-9 rounded-full object-cover shadow-[0_0_16px_rgba(245,158,11,0.4)] ring-1 ring-amber-400/35 group-hover:scale-105 transition"
+                />
                 <div className="text-left">
                   <div className="font-black text-base tracking-tight text-white leading-none">
-                    FLEET<span className="text-emerald-400">MIND</span>
+                    FLEET<span className="text-amber-400">MIND</span>
                   </div>
                   <div className="text-[10px] font-bold text-emerald-300/90 tracking-widest mt-0.5">{user.badge}</div>
                 </div>
+              </button>
+
+              {/* Single Innovative Command Launcher (replaces BOTH sidebar AND tab bars!) */}
+              <button
+                type="button"
+                onClick={() => setNavOpen(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#101829] hover:bg-[#17233b] border border-slate-700/80 hover:border-amber-400/50 text-xs font-bold text-white shadow-lg transition"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>{navItems.find((n) => n.id === tab)?.label || 'Menu'}</span>
+                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">Ctrl K</span>
               </button>
 
               <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/90 border border-slate-800 text-slate-300">
@@ -1561,33 +1591,56 @@ export default function App() {
         </main>
       </div>
 
-      {/* INNOVATIVE FLOATING GLASS COMMAND DOCK (Centered Bottom, Arc/macOS Style) */}
-      <nav
-        aria-label="Workspace navigation"
-        className="fixed left-1/2 -translate-x-1/2 bottom-4 z-40 max-w-[96vw] flex items-center gap-1.5 p-2 rounded-full bg-[#0b1325]/88 border border-slate-700/75 backdrop-blur-2xl shadow-[0_18px_50px_rgba(0,0,0,0.75)] overflow-x-auto fm-no-scrollbar"
-      >
-        {navItems.map((n) => {
-          const active = tab === n.id;
-          return (
-            <button
-              key={n.id}
-              onClick={() => setTab(n.id)}
-              title={n.label}
-              className={`relative px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all duration-200 ${
-                active
-                  ? 'bg-emerald-500 text-[#041d11] shadow-[0_0_24px_rgba(16,185,129,0.55)] scale-105'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10 hover:-translate-y-0.5'
-              }`}
-            >
-              {n.icon}
-              <span className={active ? 'inline' : 'hidden lg:inline'}>{n.label}</span>
-              {active && (
-                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-200" />
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      {/* UNIQUE SPOTLIGHT COMMAND PALETTE OVERLAY (Opens via Menu button or Ctrl+K) */}
+      {navOpen && (
+        <div
+          className="fixed inset-0 z-[9995] bg-black/65 backdrop-blur-md flex items-center justify-center p-4 animate-view"
+          onClick={() => setNavOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl rounded-3xl bg-[#0c1426]/95 border border-slate-700/80 shadow-[0_32px_90px_rgba(0,0,0,0.85)] p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <img src="/fleetmind-logo.png" alt="" className="w-7 h-7 rounded-full object-cover" />
+                <span className="font-extrabold text-sm text-white tracking-wide">Jump to</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNavOpen(false)}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300"
+              >
+                ESC
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              {navItems.map((n) => {
+                const active = tab === n.id;
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => {
+                      setTab(n.id);
+                      setNavOpen(false);
+                    }}
+                    className={`card-3d p-4 rounded-2xl border flex flex-col items-center justify-center gap-2 transition ${
+                      active
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.28)]'
+                        : 'bg-[#080e1c] border-slate-800 hover:border-amber-400/50 text-slate-200 hover:text-white'
+                    }`}
+                  >
+                    <div className={active ? 'text-emerald-300' : 'text-amber-400'}>{n.icon}</div>
+                    <span className="text-xs font-extrabold">{n.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Top-to-Bottom FLEETMIND Truck Drop Animation triggered after every action / input */}
       {dropTruckKey > 0 && (
