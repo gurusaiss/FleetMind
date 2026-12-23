@@ -555,6 +555,65 @@
   50% { transform: translateY(-3px); }
 }
 
+/* Helicopter Sign-In Lift & Rotor Spin */
+.fm-rotor-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fm-rotor-wobble 0.14s linear infinite;
+}
+@keyframes fm-rotor-wobble {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.3); }
+}
+.fm-heli-enter {
+  animation: fm-heli-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes fm-heli-in {
+  from { transform: translate(220px, -120px) rotate(-6deg); opacity: 0; }
+  to { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+}
+.fm-heli-lift {
+  animation: fm-heli-up 0.95s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes fm-heli-up {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(240px, -340px) scale(0.92); opacity: 0; }
+}
+.fm-card-shake {
+  animation: fm-shake-x 0.42s ease-in-out;
+}
+@keyframes fm-shake-x {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+/* Blue-cap Worker loading pulse & Straight-road Van exit/entry */
+.fm-worker-load {
+  animation: fm-worker-walk 0.6s ease-in-out forwards;
+}
+@keyframes fm-worker-walk {
+  0% { transform: translateX(-18px); opacity: 0; }
+  25% { transform: translateX(0); opacity: 1; }
+  75% { transform: translateX(8px) translateY(-3px); opacity: 1; }
+  100% { transform: translateX(12px); opacity: 0; }
+}
+.fm-van-exit-right {
+  animation: fm-exit-r 0.6s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes fm-exit-r {
+  to { transform: translateX(480px); opacity: 0; }
+}
+.fm-van-enter-left {
+  animation: fm-enter-l 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes fm-enter-l {
+  from { transform: translateX(-320px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
 /* Tactile button click/hover glow & sparkle feedback across entire site */
 button, a {
   transition: transform 0.14s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
