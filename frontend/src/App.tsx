@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -86,7 +86,7 @@ const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string
     email: 'admin@fleetmind.in',
     password: 'admin',
     badge: 'ADMIN',
-    desc: 'Routes â€¢ Map â€¢ Cost',
+    desc: 'Routes • Map • Cost',
     color: 'from-emerald-500/20 to-teal-500/10 border-emerald-500/40',
   },
   {
@@ -96,7 +96,7 @@ const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string
     password: 'driver',
     badge: 'DRIVER',
     vehicleId: 'V-01',
-    desc: 'Stops â€¢ Telugu â€¢ SOS',
+    desc: 'Stops • Telugu • SOS',
     color: 'from-sky-500/20 to-blue-500/10 border-sky-500/40',
   },
   {
@@ -105,7 +105,7 @@ const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string
     email: 'agent@fleetmind.in',
     password: 'agent',
     badge: 'AGENT',
-    desc: 'Return Loads â€¢ SOS',
+    desc: 'Return Loads • SOS',
     color: 'from-amber-500/20 to-orange-500/10 border-amber-500/40',
   },
   {
@@ -114,7 +114,7 @@ const DEMO_ACCOUNTS: (AuthUser & { password: string; desc: string; color: string
     email: 'customer@fleetmind.in',
     password: 'user',
     badge: 'BUYER',
-    desc: 'Book Trucks â€¢ Bulk',
+    desc: 'Book Trucks • Bulk',
     color: 'from-violet-500/20 to-purple-500/10 border-violet-500/40',
   },
 ];
@@ -192,7 +192,7 @@ export default function App() {
   const [hubView, setHubView] = useState<'share' | 'bulk' | 'sos'>('share');
   const [sosMatches, setSosMatches] = useState<any[]>([]);
   const [sosForm, setSosForm] = useState({ breakdown_lat: 17.7475, breakdown_lon: 83.2351, load_kg: 450, location_note: 'Near NAD Junction, Vizag' });
-  const [newAgent, setNewAgent] = useState({ company_name: '', owner_name: '', phone: '', city: 'Vizag', office_address: '', vehicle_category: 'Mini Truck', available_kg: 1000, rate_per_km: 15, status: 'Return Empty', corridor: 'Odisha â†’ Vizag' });
+  const [newAgent, setNewAgent] = useState({ company_name: '', owner_name: '', phone: '', city: 'Vizag', office_address: '', vehicle_category: 'Mini Truck', available_kg: 1000, rate_per_km: 15, status: 'Return Empty', corridor: 'Odisha → Vizag' });
   const [newListing, setNewListing] = useState({ listing_type: 'buyer_bulk', title: '', requester_name: '', phone: '', origin_city: 'Dwaraka Nagar', dest_city: 'Rushikonda', weight_kg: 500, offered_inr: 2000, notes: '' });
 
   // Setup tab
@@ -304,7 +304,7 @@ export default function App() {
         // quota safe
       }
     } else {
-      setBackendError('Server is offline. Showing cached data â€” start backend to sync.');
+      setBackendError('Server is offline. Showing cached data — start backend to sync.');
     }
 
     if (mpRes.status === 'fulfilled') {
@@ -379,7 +379,7 @@ export default function App() {
 
   const handleLogout = () => {
     localStorage.removeItem('fm_auth_user');
-    setShowIntro(false); // Jump directly to Login / Sign Up â€” never replay intro on Switch Role
+    setShowIntro(false); // Jump directly to Login / Sign Up — never replay intro on Switch Role
     setUser(null);
   };
 
@@ -404,7 +404,7 @@ export default function App() {
       setLatest(res);
       setSimResult(null);
       setSelectedVehicle(null);
-      notify(res.optimized.validation.passed ? 'Routes ready! All safety checks passed.' : 'Routes ready â€” check warnings.');
+      notify(res.optimized.validation.passed ? 'Routes ready! All safety checks passed.' : 'Routes ready — check warnings.');
     } catch (e: any) {
       notify(`Could not plan routes: ${e.message}`);
     } finally {
@@ -691,14 +691,14 @@ export default function App() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-extrabold text-white">
-                    {driverRoute ? `${driverRoute.vehicle_id} â€” ${driverRoute.stops.length} Stops Today` : 'No route assigned yet'}
+                    {driverRoute ? `${driverRoute.vehicle_id} — ${driverRoute.stops.length} Stops Today` : 'No route assigned yet'}
                   </h2>
                   <p className="text-xs text-slate-400">
-                    {driverRoute ? `Start at ${driverRoute.depot_name} â€¢ ${driverRoute.distance_km} km â€¢ ${deliveredIds.filter((id) => driverRoute.stops.some((s) => s.shipment_id === id)).length}/${driverRoute.stops.length} done` : 'Ask Fleet Owner to tap Plan Todayâ€™s Routes.'}
+                    {driverRoute ? `Start at ${driverRoute.depot_name} • ${driverRoute.distance_km} km • ${deliveredIds.filter((id) => driverRoute.stops.some((s) => s.shipment_id === id)).length}/${driverRoute.stops.length} done` : 'Ask Fleet Owner to tap Plan Today’s Routes.'}
                   </p>
                 </div>
                 <div className="inline-flex rounded-xl bg-[#101624] border border-slate-800 p-1">
-                  <button onClick={() => setSheetLang('te')} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${sheetLang === 'te' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>à°¤à±†à°²à±à°—à±</button>
+                  <button onClick={() => setSheetLang('te')} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${sheetLang === 'te' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>తెలుగు</button>
                   <button onClick={() => setSheetLang('en')} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${sheetLang === 'en' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>English</button>
                 </div>
               </div>
@@ -711,21 +711,21 @@ export default function App() {
                       <div key={st.shipment_id} className={`card-hover rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${done ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-[#101624] border-slate-800'}`}>
                         <div className="flex items-center gap-3.5">
                           <div className={`w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-sm ${done ? 'bg-emerald-500 text-[#06210f]' : 'bg-slate-800 text-white'}`}>
-                            {done ? 'âœ“' : idx + 1}
+                            {done ? '✓' : idx + 1}
                           </div>
                           <div>
                             <div className={`font-bold text-base ${done ? 'line-through text-emerald-200' : 'text-white'}`}>{st.customer_name}</div>
                             <div className="text-xs text-slate-400">
-                              {st.area} â€¢ {sheetLang === 'te' ? `à°¬à°°à±à°µà±: ${st.weight_kg} kg â€¢ à°¸à°®à°¯à°‚: ${fmtTime(st.arrival_min)}` : `${st.weight_kg} kg â€¢ ETA ${fmtTime(st.arrival_min)}`}
+                              {st.area} • {sheetLang === 'te' ? `బరువు: ${st.weight_kg} kg • సమయం: ${fmtTime(st.arrival_min)}` : `${st.weight_kg} kg • ETA ${fmtTime(st.arrival_min)}`}
                             </div>
                           </div>
                         </div>
                         <div className="flex gap-2">
                           <a href={`https://maps.google.com/?q=${st.lat},${st.lon}`} target="_blank" rel="noreferrer" className="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 flex items-center gap-1.5">
-                            <Navigation className="w-3.5 h-3.5" /> {sheetLang === 'te' ? 'à°®à±à°¯à°¾à°ªà±' : 'Navigate'}
+                            <Navigation className="w-3.5 h-3.5" /> {sheetLang === 'te' ? 'మ్యాప్' : 'Navigate'}
                           </a>
                           <button onClick={() => toggleDelivered(st.shipment_id)} className={`px-4 py-2.5 rounded-xl text-xs font-bold ${done ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500 text-[#06210f]'}`}>
-                            {done ? (sheetLang === 'te' ? 'à°µà±†à°¨à°•à±à°•à°¿' : 'Undo') : (sheetLang === 'te' ? 'à°…à°¯à°¿à°‚à°¦à°¿' : 'Mark Delivered')}
+                            {done ? (sheetLang === 'te' ? 'వెనక్కి' : 'Undo') : (sheetLang === 'te' ? 'అయింది' : 'Mark Delivered')}
                           </button>
                         </div>
                       </div>
@@ -734,7 +734,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className="bg-[#101624] border border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-400">
-                  Switch to <b>Admin</b> and tap <b>Plan Todayâ€™s Routes</b> to assign stops to this driver.
+                  Switch to <b>Admin</b> and tap <b>Plan Today’s Routes</b> to assign stops to this driver.
                 </div>
               )}
             </div>
@@ -764,7 +764,7 @@ export default function App() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <input type="number" value={newListing.weight_kg} onChange={(e) => setNewListing({ ...newListing, weight_kg: Number(e.target.value) })} placeholder="Weight (kg)" className="bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-                  <input type="number" value={newListing.offered_inr} onChange={(e) => setNewListing({ ...newListing, offered_inr: Number(e.target.value) })} placeholder="Budget (â‚¹)" className="bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                  <input type="number" value={newListing.offered_inr} onChange={(e) => setNewListing({ ...newListing, offered_inr: Number(e.target.value) })} placeholder="Budget (₹)" className="bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
                 </div>
                 <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-violet-500 hover:bg-violet-400 text-white">Post Truck Request</button>
               </form>
@@ -775,10 +775,10 @@ export default function App() {
                   <div key={l.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="font-bold text-base text-white">{l.title}</div>
-                      <div className="text-sm text-slate-300">{l.origin_city} â†’ <b>{l.dest_city}</b> â€¢ {l.weight_kg} kg</div>
+                      <div className="text-sm text-slate-300">{l.origin_city} → <b>{l.dest_city}</b> • {l.weight_kg} kg</div>
                     </div>
                     <div className="text-right">
-                      <div className="text-lg font-extrabold text-emerald-400">â‚¹{l.offered_inr}</div>
+                      <div className="text-lg font-extrabold text-emerald-400">₹{l.offered_inr}</div>
                       <div className="text-[11px] text-slate-400">{l.status}</div>
                     </div>
                   </div>
@@ -798,13 +798,13 @@ export default function App() {
                     <div className="flex items-start justify-between">
                       <div>
                         <div className="font-bold text-base text-white">{a.owner_name}</div>
-                        <div className="text-xs text-slate-400">{a.city} â€¢ {a.corridor}</div>
+                        <div className="text-xs text-slate-400">{a.city} • {a.corridor}</div>
                       </div>
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300">{a.status}</span>
                     </div>
                     <div className="text-xs bg-[#080c15] rounded-xl px-3 py-2 flex justify-between">
                       <span><b>{a.available_kg} kg</b> ({a.vehicle_category})</span>
-                      <span className="text-emerald-400 font-bold">â‚¹{a.rate_per_km}/km</span>
+                      <span className="text-emerald-400 font-bold">₹{a.rate_per_km}/km</span>
                     </div>
                     <div className="flex gap-2">
                       <a href={`tel:${a.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center justify-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Call</a>
@@ -822,7 +822,7 @@ export default function App() {
               <div className="relative overflow-hidden rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-[#102b27] via-[#0f1f30] to-[#111827] border border-emerald-500/20 flex flex-wrap items-center justify-between gap-5">
                 <LogisticsScene variant="hero" />
                 <div className="relative z-10 space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">Todayâ€™s Fleet Overview</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">Today’s Fleet Overview</div>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
                     {activePlan
                       ? `${activePlan.optimized.metrics.served_count} of ${shipments.length} orders ready with ${activePlan.optimized.metrics.vehicles_deployed} trucks`
@@ -840,9 +840,9 @@ export default function App() {
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <BigTile icon={<Truck className="w-6 h-6 text-emerald-400" />} label="Trucks" value={activePlan ? `${activePlan.optimized.metrics.vehicles_deployed}` : `${vehicles.filter((v) => v.available).length}`} hint={activePlan ? `was ${activePlan.baseline.metrics.vehicles_deployed}` : 'Ready'} />
-                <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="Distance" value={activePlan ? `${activePlan.optimized.metrics.total_distance_km} km` : 'â€”'} hint={activePlan ? `-${activePlan.comparison.pct_dist_saved}%` : 'Plan first'} />
-                <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="Cost / Shop" value={activePlan ? `â‚¹${Math.round(activePlan.optimized.metrics.cost_per_delivery_inr)}` : 'â€”'} hint={activePlan ? `was â‚¹${Math.round(activePlan.baseline.metrics.cost_per_delivery_inr)}` : 'Fuel + fleet'} />
-                <BigTile icon={<CheckCircle2 className="w-6 h-6 text-teal-400" />} label="Fill %" value={activePlan ? `${activePlan.optimized.metrics.weight_utilization_pct}%` : 'â€”'} hint={activePlan ? `was ${activePlan.baseline.metrics.weight_utilization_pct}%` : 'Capacity'} />
+                <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="Distance" value={activePlan ? `${activePlan.optimized.metrics.total_distance_km} km` : '—'} hint={activePlan ? `-${activePlan.comparison.pct_dist_saved}%` : 'Plan first'} />
+                <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="Cost / Shop" value={activePlan ? `₹${Math.round(activePlan.optimized.metrics.cost_per_delivery_inr)}` : '—'} hint={activePlan ? `was ₹${Math.round(activePlan.baseline.metrics.cost_per_delivery_inr)}` : 'Fuel + fleet'} />
+                <BigTile icon={<CheckCircle2 className="w-6 h-6 text-teal-400" />} label="Fill %" value={activePlan ? `${activePlan.optimized.metrics.weight_utilization_pct}%` : '—'} hint={activePlan ? `was ${activePlan.baseline.metrics.weight_utilization_pct}%` : 'Capacity'} />
               </div>
 
               {/* 4-Step Flow Cards */}
@@ -856,7 +856,7 @@ export default function App() {
                     <Warehouse className="w-4 h-4 text-emerald-400" />
                   </div>
                   <div className="font-extrabold text-sm text-white">Inputs</div>
-                  <p className="text-[11px] text-slate-400">{depots.length} Hubs â€¢ {vehicles.length} Trucks â€¢ {shipments.length} Orders</p>
+                  <p className="text-[11px] text-slate-400">{depots.length} Hubs • {vehicles.length} Trucks • {shipments.length} Orders</p>
                 </button>
 
                 <button
@@ -868,7 +868,7 @@ export default function App() {
                     <MapPin className="w-4 h-4 text-sky-400" />
                   </div>
                   <div className="font-extrabold text-sm text-white">Routes &amp; Map</div>
-                  <p className="text-[11px] text-slate-400">Map â€¢ Compare</p>
+                  <p className="text-[11px] text-slate-400">Map • Compare</p>
                 </button>
 
                 <button
@@ -880,7 +880,7 @@ export default function App() {
                     <MessageCircle className="w-4 h-4 text-amber-400" />
                   </div>
                   <div className="font-extrabold text-sm text-white">Dispatch</div>
-                  <p className="text-[11px] text-slate-400">Telugu â€¢ WhatsApp</p>
+                  <p className="text-[11px] text-slate-400">Telugu • WhatsApp</p>
                 </button>
 
                 <button
@@ -892,7 +892,7 @@ export default function App() {
                     <AlertTriangle className="w-4 h-4 text-rose-400" />
                   </div>
                   <div className="font-extrabold text-sm text-white">SOS &amp; Agents</div>
-                  <p className="text-[11px] text-slate-400">Offline SOS â€¢ Rescue</p>
+                  <p className="text-[11px] text-slate-400">Offline SOS • Rescue</p>
                 </button>
               </div>
 
@@ -908,7 +908,7 @@ export default function App() {
                     </h3>
                     {activePlan && (
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-                        Saved â‚¹{Math.round(activePlan.comparison.cost_saved_inr || 0)}
+                        Saved ₹{Math.round(activePlan.comparison.cost_saved_inr || 0)}
                       </span>
                     )}
                   </div>
@@ -977,7 +977,7 @@ export default function App() {
                   <button onClick={() => setSelectedVehicle(null)} className={`px-3 py-1.5 rounded-full text-xs font-bold ${!selectedVehicle ? 'bg-white text-slate-900' : 'bg-slate-800 text-slate-300'}`}>All Trucks</button>
                   {shownRoutes.map((rt) => (
                     <button key={rt.vehicle_id} onClick={() => setSelectedVehicle(rt.vehicle_id)} className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${selectedVehicle === rt.vehicle_id ? 'bg-emerald-500 text-[#06210f]' : 'bg-slate-800 text-slate-200'}`}>
-                      {rt.vehicle_id} â€¢ {rt.stops.length} stops
+                      {rt.vehicle_id} • {rt.stops.length} stops
                     </button>
                   ))}
                 </div>
@@ -990,9 +990,9 @@ export default function App() {
           {tab === 'drivers' && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-slate-300">Send route cards straight to each driverâ€™s WhatsApp with Google Maps links.</p>
+                <p className="text-sm text-slate-300">Send route cards straight to each driver’s WhatsApp with Google Maps links.</p>
                 <div className="inline-flex rounded-xl bg-[#101624] border border-slate-800 p-1">
-                  <button onClick={() => setSheetLang('te')} className={`px-4 py-2 rounded-lg text-xs font-bold ${sheetLang === 'te' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>à°¤à±†à°²à±à°—à±</button>
+                  <button onClick={() => setSheetLang('te')} className={`px-4 py-2 rounded-lg text-xs font-bold ${sheetLang === 'te' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>తెలుగు</button>
                   <button onClick={() => setSheetLang('en')} className={`px-4 py-2 rounded-lg text-xs font-bold ${sheetLang === 'en' ? 'bg-emerald-500 text-[#06210f]' : 'text-slate-400'}`}>English</button>
                 </div>
               </div>
@@ -1004,7 +1004,7 @@ export default function App() {
                         <span className="font-extrabold text-base text-white">{sh.driver_name}</span>
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">{sh.vehicle_id}</span>
                       </div>
-                      <div className="text-xs text-slate-400">{sh.stops_count} stops â€¢ {sh.distance_km} km â€¢ {sh.depot_name}</div>
+                      <div className="text-xs text-slate-400">{sh.stops_count} stops • {sh.distance_km} km • {sh.depot_name}</div>
                       <pre className="bg-[#080c15] border border-slate-800 rounded-2xl p-3 text-xs text-slate-200 whitespace-pre-wrap max-h-56 overflow-y-auto">
                         {sheetLang === 'te' ? sh.telugu_sheet : sh.english_sheet}
                       </pre>
@@ -1027,7 +1027,7 @@ export default function App() {
                     <button onClick={() => setHubView('share')} className={`card-hover p-4 rounded-2xl border text-left ${hubView === 'share' ? 'bg-amber-500/15 border-amber-400' : 'bg-[#101624] border-slate-800'}`}>
                       <Truck className="w-6 h-6 text-amber-400 mb-1" />
                       <div className="font-bold text-sm text-white">Empty Return Trucks</div>
-                      <div className="text-xs text-slate-400">Share loads (e.g. Odisha â†’ Vizag)</div>
+                      <div className="text-xs text-slate-400">Share loads (e.g. Odisha → Vizag)</div>
                     </button>
                     <button onClick={() => setHubView('bulk')} className={`card-hover p-4 rounded-2xl border text-left ${hubView === 'bulk' ? 'bg-sky-500/15 border-sky-400' : 'bg-[#101624] border-slate-800'}`}>
                       <Warehouse className="w-6 h-6 text-sky-400 mb-1" />
@@ -1054,13 +1054,13 @@ export default function App() {
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="font-bold text-base text-white">{a.owner_name}</div>
-                              <div className="text-xs text-slate-400">{a.city} â€¢ {a.corridor}</div>
+                              <div className="text-xs text-slate-400">{a.city} • {a.corridor}</div>
                             </div>
                             <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${a.status === 'Return Empty' ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}`}>{a.status}</span>
                           </div>
                           <div className="flex justify-between text-xs bg-[#080c15] rounded-xl px-3 py-2">
                             <span><b>{a.available_kg} kg</b> free</span>
-                            <span className="text-emerald-400 font-bold">â‚¹{a.rate_per_km}/km</span>
+                            <span className="text-emerald-400 font-bold">₹{a.rate_per_km}/km</span>
                           </div>
                           <div className="flex gap-2">
                             <a href={`tel:${a.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center justify-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Call</a>
@@ -1084,7 +1084,7 @@ export default function App() {
                     <h3 className="font-bold text-base text-white">List Your Truck</h3>
                     <input value={newAgent.owner_name} onChange={(e) => setNewAgent({ ...newAgent, owner_name: e.target.value })} placeholder="Your Name *" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
                     <input value={newAgent.phone} onChange={(e) => setNewAgent({ ...newAgent, phone: e.target.value })} placeholder="Phone / WhatsApp *" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-                    <input value={newAgent.corridor} onChange={(e) => setNewAgent({ ...newAgent, corridor: e.target.value })} placeholder="Route (Odisha â†’ Vizag)" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <input value={newAgent.corridor} onChange={(e) => setNewAgent({ ...newAgent, corridor: e.target.value })} placeholder="Route (Odisha → Vizag)" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
                     <input type="number" value={newAgent.available_kg} onChange={(e) => setNewAgent({ ...newAgent, available_kg: Number(e.target.value) })} placeholder="Free kg" className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
                     <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-amber-400 text-[#111]">Post Truck</button>
                   </form>
@@ -1100,13 +1100,13 @@ export default function App() {
                       <div key={l.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
                         <div>
                           <div className="font-bold text-base text-white">{l.title}</div>
-                          <div className="text-sm text-slate-300">{l.origin_city} â†’ <b>{l.dest_city}</b> â€¢ {l.weight_kg} kg â€¢ <span className="text-emerald-400 font-bold">â‚¹{l.offered_inr}</span></div>
+                          <div className="text-sm text-slate-300">{l.origin_city} → <b>{l.dest_city}</b> • {l.weight_kg} kg • <span className="text-emerald-400 font-bold">₹{l.offered_inr}</span></div>
                         </div>
                         <div className="flex gap-2">
                           <a href={`tel:${l.phone}`} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white">Call</a>
                           <a href={`https://wa.me/${fullNum}`} target="_blank" rel="noreferrer" className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f]">Accept</a>
                           {user.role === 'admin' && l.status !== 'Converted' && (
-                            <button onClick={async () => { await apiPost(`/api/marketplace/listings/${l.id}/convert`); await loadState(); notify('Added to Todayâ€™s Orders!'); }} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-500 text-[#06210f]">
+                            <button onClick={async () => { await apiPost(`/api/marketplace/listings/${l.id}/convert`); await loadState(); notify('Added to Today’s Orders!'); }} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-500 text-[#06210f]">
                               + Add to Routes
                             </button>
                           )}
@@ -1187,7 +1187,7 @@ export default function App() {
                       e.preventDefault();
                       const res = await apiPost<any>('/api/ops/settlements', newSettle);
                       await loadState();
-                      notify(`Saved! Shortage: â‚¹${res.shortage_inr}`);
+                      notify(`Saved! Shortage: ₹${res.shortage_inr}`);
                     }}
                     className="lg:col-span-4 bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-3 h-fit"
                   >
@@ -1203,8 +1203,8 @@ export default function App() {
                       <div><label className="text-[11px] text-slate-400">Returned</label><input type="number" value={newSettle.returned_count} onChange={(e) => setNewSettle({ ...newSettle, returned_count: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div><label className="text-[11px] text-slate-400">Cash Due (â‚¹)</label><input type="number" value={newSettle.cash_due_inr} onChange={(e) => setNewSettle({ ...newSettle, cash_due_inr: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
-                      <div><label className="text-[11px] text-slate-400">Collected (â‚¹)</label><input type="number" value={newSettle.cash_collected_inr} onChange={(e) => setNewSettle({ ...newSettle, cash_collected_inr: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+                      <div><label className="text-[11px] text-slate-400">Cash Due (₹)</label><input type="number" value={newSettle.cash_due_inr} onChange={(e) => setNewSettle({ ...newSettle, cash_due_inr: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+                      <div><label className="text-[11px] text-slate-400">Collected (₹)</label><input type="number" value={newSettle.cash_collected_inr} onChange={(e) => setNewSettle({ ...newSettle, cash_collected_inr: Number(e.target.value) })} className="w-full bg-[#080c15] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
                     </div>
                     <button type="submit" className="w-full py-3 rounded-xl text-sm font-bold bg-emerald-500 text-[#06210f]">Save Settlement</button>
                   </form>
@@ -1215,12 +1215,12 @@ export default function App() {
                       <tbody>
                         {settlements.map((s) => (
                           <tr key={s.id} className="border-t border-slate-800/80">
-                            <td className="p-3.5 font-bold text-white">{s.vehicle_id} â€¢ {s.driver_name}</td>
+                            <td className="p-3.5 font-bold text-white">{s.vehicle_id} • {s.driver_name}</td>
                             <td className="p-3.5">{s.delivered_count}</td>
                             <td className="p-3.5">{s.returned_count}</td>
-                            <td className="p-3.5">â‚¹{s.cash_due_inr}</td>
-                            <td className="p-3.5 text-emerald-400 font-bold">â‚¹{s.cash_collected_inr}</td>
-                            <td className={`p-3.5 font-bold ${s.shortage_inr > 0 ? 'text-red-400' : 'text-emerald-400'}`}>â‚¹{s.shortage_inr}</td>
+                            <td className="p-3.5">₹{s.cash_due_inr}</td>
+                            <td className="p-3.5 text-emerald-400 font-bold">₹{s.cash_collected_inr}</td>
+                            <td className={`p-3.5 font-bold ${s.shortage_inr > 0 ? 'text-red-400' : 'text-emerald-400'}`}>₹{s.shortage_inr}</td>
                           </tr>
                         ))}
                         {!settlements.length && <tr><td colSpan={6} className="p-6 text-center text-slate-400">No settlements recorded yet.</td></tr>}
@@ -1262,7 +1262,7 @@ export default function App() {
                               {a.approved ? 'Approved' : 'Pending'}
                             </span>
                           </div>
-                          <div className="text-xs text-slate-400 mt-0.5">{a.area} â€¢ {a.severity} â€¢ Reported by {a.reported_by} â€¢ <b>{a.confirmations} confirm(s)</b></div>
+                          <div className="text-xs text-slate-400 mt-0.5">{a.area} • {a.severity} • Reported by {a.reported_by} • <b>{a.confirmations} confirm(s)</b></div>
                         </div>
                         <div className="flex gap-2">
                           <button onClick={async () => { await apiPost(`/api/ops/alerts/${a.id}/confirm`); loadState(); }} className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white">Confirm</button>
@@ -1284,7 +1284,7 @@ export default function App() {
                     {mechanics.map((m) => (
                       <div key={m.id} className="card-hover bg-[#101624] border border-slate-800 rounded-2xl p-5 space-y-2.5">
                         <div className="font-bold text-base text-white">{m.name}</div>
-                        <div className="text-xs text-slate-400">{m.area} â€¢ {m.specialty}</div>
+                        <div className="text-xs text-slate-400">{m.area} • {m.specialty}</div>
                         <div className="flex gap-2 pt-1">
                           <a href={`tel:${m.phone}`} className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center justify-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Call</a>
                           <a href={`https://wa.me/91${String(m.phone).replace(/\D/g, '').slice(-10)}`} target="_blank" rel="noreferrer" className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] text-[#06210f] flex items-center justify-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>
@@ -1333,7 +1333,7 @@ export default function App() {
               <div className="bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center gap-4">
                 {simType === 'breakdown' && (
                   <select value={simTarget} onChange={(e) => setSimTarget(e.target.value)} className="bg-[#080c15] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
-                    {vehicles.map((v) => <option key={v.id} value={v.id}>{v.id} â€” {v.driver_name}</option>)}
+                    {vehicles.map((v) => <option key={v.id} value={v.id}>{v.id} — {v.driver_name}</option>)}
                   </select>
                 )}
                 {simType === 'depot_closure' && (
@@ -1350,7 +1350,7 @@ export default function App() {
               {simResult && (
                 <div className="grid sm:grid-cols-3 gap-4">
                   <BigTile icon={<MapPin className="w-6 h-6 text-sky-400" />} label="New Distance" value={`${simResult.optimized.metrics.total_distance_km} km`} hint={latest ? `Was ${latest.optimized.metrics.total_distance_km} km` : ''} />
-                  <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="New Cost" value={`â‚¹${Math.round(simResult.optimized.metrics.total_cost_inr)}`} hint={latest ? `Was â‚¹${Math.round(latest.optimized.metrics.total_cost_inr)}` : ''} />
+                  <BigTile icon={<Sparkles className="w-6 h-6 text-amber-400" />} label="New Cost" value={`₹${Math.round(simResult.optimized.metrics.total_cost_inr)}`} hint={latest ? `Was ₹${Math.round(latest.optimized.metrics.total_cost_inr)}` : ''} />
                   <BigTile icon={simResult.optimized.validation.passed ? <CheckCircle2 className="w-6 h-6 text-emerald-400" /> : <XCircle className="w-6 h-6 text-red-400" />} label="Pending Orders" value={`${simResult.optimized.metrics.unassigned_count}`} hint="Re-planned cleanly" />
                 </div>
               )}
@@ -1361,7 +1361,7 @@ export default function App() {
           {tab === 'savings' && (
             <div className="space-y-5">
               <form onSubmit={async (e) => { e.preventDefault(); await apiPost('/api/config', config); notify('Saved!'); }} className="bg-[#101624] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-end gap-4">
-                <div><label className="block text-xs text-slate-400 mb-1">Fuel Price (â‚¹/L)</label><input type="number" value={config.fuel_price_per_l} onChange={(e) => setConfig({ ...config, fuel_price_per_l: Number(e.target.value) })} className="w-32 bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" /></div>
+                <div><label className="block text-xs text-slate-400 mb-1">Fuel Price (₹/L)</label><input type="number" value={config.fuel_price_per_l} onChange={(e) => setConfig({ ...config, fuel_price_per_l: Number(e.target.value) })} className="w-32 bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" /></div>
                 <div><label className="block text-xs text-slate-400 mb-1">Work Days / Mo</label><input type="number" value={config.operating_days_per_month} onChange={(e) => setConfig({ ...config, operating_days_per_month: Number(e.target.value) })} className="w-32 bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" /></div>
                 <button type="submit" className="px-5 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-[#06210f]">Save</button>
                 <button type="button" onClick={() => window.print()} className="ml-auto px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white flex items-center gap-1.5"><Printer className="w-4 h-4" /> Print</button>
@@ -1423,7 +1423,7 @@ export default function App() {
                 {dataView === 'trucks' && (
                   <table className="w-full text-xs text-left">
                     <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">Truck</th><th className="p-3.5">Driver</th><th className="p-3.5">Capacity</th><th className="p-3.5">Status</th></tr></thead>
-                    <tbody>{vehicles.map((v) => (<tr key={v.id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{v.id} â€¢ {v.category}</td><td className="p-3.5">{v.driver_name}</td><td className="p-3.5">{v.weight_capacity_kg} kg</td><td className="p-3.5"><button onClick={async () => { await apiPost('/api/vehicles', { ...v, available: !v.available }); loadState(); }} className={`px-3 py-1 rounded-full font-bold ${v.available ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>{v.available ? 'Ready' : 'Off Duty'}</button></td></tr>))}</tbody>
+                    <tbody>{vehicles.map((v) => (<tr key={v.id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{v.id} • {v.category}</td><td className="p-3.5">{v.driver_name}</td><td className="p-3.5">{v.weight_capacity_kg} kg</td><td className="p-3.5"><button onClick={async () => { await apiPost('/api/vehicles', { ...v, available: !v.available }); loadState(); }} className={`px-3 py-1 rounded-full font-bold ${v.available ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>{v.available ? 'Ready' : 'Off Duty'}</button></td></tr>))}</tbody>
                   </table>
                 )}
                 {dataView === 'hubs' && (
@@ -1451,7 +1451,7 @@ export default function App() {
                 <div className="bg-[#101624] border border-slate-800 rounded-2xl overflow-x-auto">
                   <table className="w-full text-xs text-left">
                     <thead className="bg-[#080c15] text-slate-400"><tr><th className="p-3.5">File</th><th className="p-3.5">Status</th><th className="p-3.5">Old Dist</th><th className="p-3.5">Smart Dist</th><th className="p-3.5">Saved</th><th className="p-3.5">Trucks</th></tr></thead>
-                    <tbody>{benchResults.map((r) => (<tr key={r.instance_id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{r.instance_id}</td><td className="p-3.5 text-emerald-400">{r.status}</td><td className="p-3.5">{r.baseline_distance ?? 'â€”'}</td><td className="p-3.5 font-bold">{r.total_distance ?? 'â€”'}</td><td className="p-3.5 text-emerald-400">{r.improvement_pct ?? 0}%</td><td className="p-3.5">{r.vehicles_used ?? 'â€”'}</td></tr>))}</tbody>
+                    <tbody>{benchResults.map((r) => (<tr key={r.instance_id} className="border-t border-slate-800/80"><td className="p-3.5 font-bold text-white">{r.instance_id}</td><td className="p-3.5 text-emerald-400">{r.status}</td><td className="p-3.5">{r.baseline_distance ?? '—'}</td><td className="p-3.5 font-bold">{r.total_distance ?? '—'}</td><td className="p-3.5 text-emerald-400">{r.improvement_pct ?? 0}%</td><td className="p-3.5">{r.vehicles_used ?? '—'}</td></tr>))}</tbody>
                   </table>
                 </div>
               )}
