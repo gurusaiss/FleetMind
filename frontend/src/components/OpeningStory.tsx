@@ -7,38 +7,68 @@ interface OpeningStoryProps {
 }
 
 /**
- * Strictly one-pass two-stage opening sequence (no looping):
- * 1) Real-world intro video (/fleetmind-intro.mp4) with live progress bar
- *    -> automatically advances ONCE when finished (or on "Next")
- * 2) 32s procedural cinematic FleetMindIntro (guarded by stable callback ref
- *    so it never restarts or plays twice)
- *    -> automatically advances ONCE to Login / Sign Up.
+ * Strictly one-pass two-stage opening sequence.
+ * Guarantees ALL video and Web Audio sound stops immediately on exit/skip.
  */
 export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
   const [stage, setStage] = useState<'video' | 'cinematic'>('video');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoProgress, setVideoProgress] = useState(0);
 
+  const stopVideo = useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    try {
+      v.pause();
+      v.muted = true;
+      v.currentTime = 0;
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const onEnterStable = useCallback(() => {
+    stopVideo();
     onEnter();
-  }, [onEnter]);
+  }, [onEnter, stopVideo]);
+
+  const goToCinematic = useCallback(() => {
+    stopVideo();
+    setStage('cinematic');
+  }, [stopVideo]);
 
   useEffect(() => {
     if (stage !== 'video') return;
     const v = videoRef.current;
     if (!v) return;
+    let active = true;
     v.muted = false;
+
+    const unlock = () => {
+      if (!active) return;
+      v.muted = false;
+      v.play().catch(() => {});
+    };
+
     v.play().catch(() => {
-      // Browser autoplay guard: unlock audio on first user gesture anywhere
+      if (!active) return;
       v.muted = true;
       v.play().catch(() => {});
-      const unlock = () => {
-        v.muted = false;
-        v.play().catch(() => {});
-      };
       window.addEventListener('pointerdown', unlock, { once: true });
       window.addEventListener('keydown', unlock, { once: true });
     });
+
+    return () => {
+      active = false;
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      try {
+        v.pause();
+        v.muted = true;
+      } catch {
+        // ignore
+      }
+    };
   }, [stage]);
 
   if (stage === 'cinematic') {
@@ -49,6 +79,7 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
     const v = videoRef.current;
     if (!v) return;
     v.currentTime = 0;
+    v.muted = false;
     setVideoProgress(0);
     v.play().catch(() => {});
   };
@@ -68,11 +99,10 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
         playsInline
         preload="auto"
         onTimeUpdate={handleTimeUpdate}
-        onEnded={() => setStage('cinematic')}
+        onEnded={goToCinematic}
         className="w-full h-full object-cover"
       />
 
-      {/* Top-right compact controls (No Sound button — audio ON by default) */}
       <div className="fixed top-4 right-4 z-[9999] flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
@@ -86,7 +116,7 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
 
         <button
           type="button"
-          onClick={() => setStage('cinematic')}
+          onClick={goToCinematic}
           className="fm-btn-shimmer inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black whitespace-nowrap bg-emerald-500 hover:bg-emerald-400 text-[#041d11] shadow-[0_0_20px_rgba(16,185,129,0.55)] transition"
         >
           <span>Next</span>
@@ -102,7 +132,6 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
         </button>
       </div>
 
-      {/* Live Video Progress Bar at bottom */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[4px] bg-white/15 z-[9998]">
         <div
           className="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-blue-500 transition-all duration-100"

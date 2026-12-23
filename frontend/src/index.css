@@ -509,6 +509,17 @@
   scrollbar-width: none;
 }
 
+/* Top-to-bottom FLEETMIND truck drop feedback on every user input/action */
+.fm-drop-truck {
+  animation: fm-truck-drop 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes fm-truck-drop {
+  0% { transform: translateY(-110px); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(112vh); opacity: 0; }
+}
+
 /* Tactile button click/hover glow & sparkle feedback across entire site */
 button, a {
   transition: transform 0.14s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;

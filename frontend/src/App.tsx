@@ -38,6 +38,7 @@ import {
 } from 'recharts';
 import { apiDelete, apiDownloadZip, apiGet, apiPost, apiUpload } from './api';
 import { CardBoundaryTrucks } from './components/CardBoundaryTrucks';
+import { FleetTruckSvg } from './components/FleetTruckSvg';
 import { LogisticsScene } from './components/LogisticsScene';
 import { OfflineSosPanel } from './components/OfflineSosPanel';
 import { OpeningStory } from './components/OpeningStory';
@@ -213,8 +214,12 @@ export default function App() {
   const [newAlert, setNewAlert] = useState({ title: '', area: 'NAD Junction', severity: 'Medium' });
   const [newMech, setNewMech] = useState({ name: '', area: 'Autonagar', specialty: 'Engine / Tyre / Breakdown', phone: '' });
 
+  const [dropTruckKey, setDropTruckKey] = useState(0);
+
   const notify = (msg: string) => {
     setToast(msg);
+    // Trigger a crisp top-to-bottom FLEETMIND truck animation on every action/input!
+    setDropTruckKey((k) => k + 1);
     setTimeout(() => setToast(''), 3200);
   };
 
@@ -232,27 +237,67 @@ export default function App() {
   }, [user?.role]);
 
   const loadState = async () => {
+    // 1) Instant 0ms hydration from localStorage cache so UI never stalls
     try {
-      const data = await apiGet<any>('/api/state');
+      const cached = localStorage.getItem('fm_cached_state_v1');
+      if (cached) {
+        const c = JSON.parse(cached);
+        if (c.depots?.length) setDepots(c.depots);
+        if (c.vehicles?.length) setVehicles(c.vehicles);
+        if (c.shipments?.length) setShipments(c.shipments);
+        if (c.cost_config) setConfig(c.cost_config);
+        if (c.latest_run) setLatest(c.latest_run);
+        if (c.agents?.length) setAgentsList(c.agents);
+        if (c.listings?.length) setListings(c.listings);
+      }
+    } catch {
+      // ignore bad cache
+    }
+
+    // 2) Parallel live fetch across all 3 endpoints simultaneously (no waterfall!)
+    const [stateRes, mpRes, opsRes] = await Promise.allSettled([
+      apiGet<any>('/api/state'),
+      apiGet<any>('/api/marketplace'),
+      apiGet<any>('/api/ops'),
+    ]);
+
+    if (stateRes.status === 'fulfilled') {
+      const data = stateRes.value;
       setDepots(data.depots || []);
       setVehicles(data.vehicles || []);
       setShipments(data.shipments || []);
       if (data.cost_config) setConfig(data.cost_config);
       if (data.latest_run) setLatest(data.latest_run);
-      const mp = await apiGet<any>('/api/marketplace');
-      setAgentsList(mp.agents || []);
-      setListings(mp.listings || []);
-      try {
-        const ops = await apiGet<any>('/api/ops');
-        setSettlements(ops.settlements || []);
-        setRoadAlerts(ops.alerts || []);
-        setMechanics(ops.mechanics || []);
-      } catch {
-        // Older backend instance without /api/ops
-      }
       setBackendError('');
-    } catch {
-      setBackendError('Server is offline. Start the FleetMind backend to sync live routes.');
+      try {
+        localStorage.setItem(
+          'fm_cached_state_v1',
+          JSON.stringify({
+            depots: data.depots || [],
+            vehicles: data.vehicles || [],
+            shipments: data.shipments || [],
+            cost_config: data.cost_config,
+            latest_run: data.latest_run,
+            agents: mpRes.status === 'fulfilled' ? mpRes.value.agents || [] : agentsList,
+            listings: mpRes.status === 'fulfilled' ? mpRes.value.listings || [] : listings,
+          })
+        );
+      } catch {
+        // quota safe
+      }
+    } else {
+      setBackendError('Server is offline. Showing cached data — start backend to sync.');
+    }
+
+    if (mpRes.status === 'fulfilled') {
+      setAgentsList(mpRes.value.agents || []);
+      setListings(mpRes.value.listings || []);
+    }
+
+    if (opsRes.status === 'fulfilled') {
+      setSettlements(opsRes.value.settlements || []);
+      setRoadAlerts(opsRes.value.alerts || []);
+      setMechanics(opsRes.value.mechanics || []);
     }
   };
 
@@ -955,45 +1000,69 @@ export default function App() {
               {/* Interactive Return-Load Constraint Proof (S1->S2 FAIL vs S2->S1 PASS) */}
               <ReturnLoadKeyTest />
 
-              {activePlan && (
-                <div className="grid lg:grid-cols-12 gap-5">
-                  <div className="lg:col-span-7 bg-[#101624] border border-slate-800 rounded-3xl p-6">
-                    <h3 className="font-bold text-base text-white mb-4">Old Plan vs. Smart Plan</h3>
-                    <div className="h-64">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                          <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-                          <YAxis stroke="#94a3b8" fontSize={12} />
-                          <RechartsTooltip contentStyle={{ backgroundColor: '#080c15', borderColor: '#334155', borderRadius: '12px' }} />
-                          <Legend />
-                          <Bar dataKey="Old Plan" fill="#64748b" radius={[6, 6, 0, 0]} />
-                          <Bar dataKey="Smart Plan" fill="#10b981" radius={[6, 6, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
+              {/* ALWAYS-VISIBLE Home Metrics Chart & Quick Help (never blank!) */}
+              <div className="grid lg:grid-cols-12 gap-5">
+                <div className="lg:col-span-7 bg-[#101624] border border-slate-800 rounded-3xl p-5 sm:p-6">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-bold text-base text-white">
+                      {activePlan ? 'Old Plan vs. Smart Plan' : 'Fleet Overview'}
+                    </h3>
+                    {activePlan && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                        Saved ₹{Math.round(activePlan.comparison.cost_saved_inr || 0)}
+                      </span>
+                    )}
                   </div>
-                  <div className="lg:col-span-5 bg-[#101624] border border-slate-800 rounded-3xl p-6 flex flex-col justify-between space-y-4">
-                    <div>
-                      <h3 className="font-bold text-base text-white">Quick Help</h3>
-                      <div className="flex flex-wrap gap-2 mt-3">
-                        {[
-                          { label: 'How much saved?', q: 'How much money did optimization save?' },
-                          { label: 'Least full truck?', q: 'Which vehicle is most underutilized?' },
-                          { label: 'Busiest hub?', q: 'Which depot has the highest workload?' },
-                        ].map((i) => (
-                          <button key={i.label} onClick={() => handleAsk(i.q)} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-200">{i.label}</button>
-                        ))}
-                      </div>
-                      {copilotLog[0] && <div className="mt-4 bg-[#080c15] border border-slate-800 rounded-2xl p-4 text-sm text-slate-200">{copilotLog[0].a}</div>}
-                    </div>
-                    <form onSubmit={(e) => { e.preventDefault(); handleAsk(copilotQ); }} className="flex gap-2">
-                      <input value={copilotQ} onChange={(e) => setCopilotQ(e.target.value)} placeholder="Ask about any shop or truck..." className="flex-1 bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
-                      <button type="submit" className="px-4 rounded-xl text-sm font-bold bg-emerald-500 text-[#06210f]">Ask</button>
-                    </form>
+                  <div className="h-60">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={
+                          activePlan
+                            ? chartData
+                            : ([
+                                { name: 'Hubs', Current: depots.length || 3 },
+                                { name: 'Trucks', Current: vehicles.length || 9 },
+                                { name: 'Orders', Current: shipments.length || 28 },
+                              ] as any)
+                        }
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                        <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
+                        <YAxis stroke="#94a3b8" fontSize={12} />
+                        <RechartsTooltip contentStyle={{ backgroundColor: '#080c15', borderColor: '#334155', borderRadius: '12px' }} />
+                        <Legend />
+                        {activePlan ? (
+                          <>
+                            <Bar dataKey="Old Plan" fill="#64748b" radius={[6, 6, 0, 0]} />
+                            <Bar dataKey="Smart Plan" fill="#10b981" radius={[6, 6, 0, 0]} />
+                          </>
+                        ) : (
+                          <Bar dataKey="Current" fill="#38bdf8" radius={[6, 6, 0, 0]} />
+                        )}
+                      </BarChart>
+                    </ResponsiveContainer>
                   </div>
                 </div>
-              )}
+                <div className="lg:col-span-5 bg-[#101624] border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+                  <div>
+                    <h3 className="font-bold text-base text-white">Quick Help</h3>
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {[
+                        { label: 'How much saved?', q: 'How much money did optimization save?' },
+                        { label: 'Least full truck?', q: 'Which vehicle is most underutilized?' },
+                        { label: 'Busiest hub?', q: 'Which depot has the highest workload?' },
+                      ].map((i) => (
+                        <button key={i.label} onClick={() => handleAsk(i.q)} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-200">{i.label}</button>
+                      ))}
+                    </div>
+                    {copilotLog[0] && <div className="mt-4 bg-[#080c15] border border-slate-800 rounded-2xl p-4 text-sm text-slate-200">{copilotLog[0].a}</div>}
+                  </div>
+                  <form onSubmit={(e) => { e.preventDefault(); handleAsk(copilotQ); }} className="flex gap-2">
+                    <input value={copilotQ} onChange={(e) => setCopilotQ(e.target.value)} placeholder="Ask about any shop or truck..." className="flex-1 bg-[#080c15] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+                    <button type="submit" className="px-4 rounded-xl text-sm font-bold bg-emerald-500 text-[#06210f]">Ask</button>
+                  </form>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1519,6 +1588,19 @@ export default function App() {
           );
         })}
       </nav>
+
+      {/* Top-to-Bottom FLEETMIND Truck Drop Animation triggered after every action / input */}
+      {dropTruckKey > 0 && (
+        <div
+          key={dropTruckKey}
+          aria-hidden="true"
+          className="pointer-events-none fixed right-2 sm:right-4 top-0 z-[9990] fm-drop-truck"
+        >
+          <div className="rotate-90 origin-center">
+            <FleetTruckSvg color="emerald" label="FLEETMIND" direction="right" showBeam={false} className="w-20 h-auto drop-shadow-[0_0_16px_rgba(16,185,129,0.75)]" />
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="fm-toast-pop fixed top-16 right-5 z-50 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-[#041d11] font-extrabold text-sm shadow-[0_12px_36px_rgba(16,185,129,0.45)] flex items-center gap-2 border border-emerald-200/60">
