@@ -168,8 +168,49 @@ export const RouteMap: React.FC<Props> = ({
   }, [selectedVehicleId, routes, allPoints]);
 
   return (
-    <div className="relative h-[500px] sm:h-[540px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1424]">
-      <MapContainer center={center} zoom={11} className="h-full w-full" scrollWheelZoom>
+    <div className="space-y-3 w-full">
+      {/* Truck Selection Bar — placed cleanly OUTSIDE the map so it's always visible! */}
+      {routes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-[#0d1526] p-2.5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5">
+            Trucks:
+          </span>
+          <button
+            type="button"
+            onClick={() => onSelectVehicle(null)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+              !selectedVehicleId
+                ? 'bg-emerald-500 text-[#041d11] shadow'
+                : 'bg-[#080d19] border border-slate-700 text-slate-200 hover:border-emerald-400'
+            }`}
+          >
+            All ({routes.length})
+          </button>
+          {routes.map((rt, idx) => {
+            const color = ROUTE_COLORS[idx % ROUTE_COLORS.length];
+            const active = selectedVehicleId === rt.vehicle_id;
+            return (
+              <button
+                key={rt.vehicle_id}
+                type="button"
+                onClick={() => onSelectVehicle(active ? null : rt.vehicle_id)}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap border transition ${
+                  active
+                    ? 'bg-white text-slate-900 border-white shadow'
+                    : 'bg-[#080d19] text-slate-200 border-slate-700 hover:border-slate-500'
+                }`}
+              >
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: color }} />
+                {rt.vehicle_id}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Clean Map Canvas (zero cluttered filter overlays inside) */}
+      <div className="relative h-[480px] sm:h-[520px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1424]">
+        <MapContainer center={center} zoom={11} className="h-full w-full" scrollWheelZoom>
         <TileLayer
           key={mapStyle}
           attribution='&copy; OpenStreetMap contributors'
@@ -298,45 +339,6 @@ export const RouteMap: React.FC<Props> = ({
         ))}
       </MapContainer>
 
-      {/* Top-Left Clickable Truck Filter Bar (tap 1 truck to isolate its route clearly!) */}
-      {routes.length > 0 && (
-        <div
-          className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto fm-no-scrollbar max-w-[68%] rounded-xl border border-slate-700/80 bg-[#0b1222]/92 p-1.5 shadow-lg backdrop-blur-md"
-          style={{ position: 'absolute', left: 12, top: 12, zIndex: 450 }}
-        >
-          <button
-            type="button"
-            onClick={() => onSelectVehicle(null)}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
-              !selectedVehicleId
-                ? 'bg-white text-slate-900'
-                : 'text-slate-300 hover:bg-white/10'
-            }`}
-          >
-            All ({routes.length})
-          </button>
-          {routes.map((rt, idx) => {
-            const color = ROUTE_COLORS[idx % ROUTE_COLORS.length];
-            const active = selectedVehicleId === rt.vehicle_id;
-            return (
-              <button
-                key={rt.vehicle_id}
-                type="button"
-                onClick={() => onSelectVehicle(active ? null : rt.vehicle_id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
-                  active
-                    ? 'bg-white text-slate-900 shadow'
-                    : 'text-slate-200 hover:bg-white/10'
-                }`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: color }} />
-                {rt.vehicle_id}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {/* Clear Shape-Coded Bottom Legend */}
       <div
         className="pointer-events-none flex flex-wrap items-center gap-3.5 rounded-xl border border-slate-700/80 bg-[#0b1222]/92 px-3 py-1.5 text-[11px] font-semibold text-slate-200 shadow-lg backdrop-blur-md"
@@ -354,6 +356,7 @@ export const RouteMap: React.FC<Props> = ({
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rotate-45 bg-[#F59E0B] border border-[#0F172A]" /> Alert
         </span>
+      </div>
       </div>
     </div>
   );
