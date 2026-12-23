@@ -13,9 +13,14 @@ import 'leaflet/dist/leaflet.css';
 import { Layers, Maximize2 } from 'lucide-react';
 import type { Depot, Shipment, VehicleRoute } from '../types';
 
+// Clean, high-contrast 6-color palette (easy to tell routes apart!)
 const ROUTE_COLORS = [
-  '#3B82F6', '#10B981', '#F59E0B', '#A855F7', '#06B6D4',
-  '#F97316', '#EC4899', '#22C55E', '#EAB308', '#6366F1',
+  '#2563EB', // Royal Blue
+  '#059669', // Emerald
+  '#7C3AED', // Purple
+  '#0891B2', // Cyan
+  '#E11D48', // Rose
+  '#D97706', // Amber
 ];
 
 interface Props {
@@ -33,9 +38,7 @@ const MapController: React.FC<{ points: [number, number][] }> = ({ points }) => 
 
   useEffect(() => {
     const container = map.getContainer();
-    const ro = new ResizeObserver(() => {
-      map.invalidateSize({ animate: false });
-    });
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
     ro.observe(container);
     const t = window.setTimeout(() => map.invalidateSize({ animate: false }), 120);
     return () => {
@@ -47,54 +50,56 @@ const MapController: React.FC<{ points: [number, number][] }> = ({ points }) => 
   const handleFit = () => {
     if (!points.length) return;
     const bounds = L.latLngBounds(points.map(([lat, lon]) => L.latLng(lat, lon)));
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [44, 44], maxZoom: 14 });
   };
 
   return (
     <button
       type="button"
       onClick={handleFit}
-      title="Fit all stops to view"
-      className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#101624]/95 px-2.5 py-1.5 text-[11px] font-semibold text-slate-100 shadow-md backdrop-blur-sm hover:bg-slate-800"
+      title="Fit all stops"
+      className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#0b1222]/92 px-3 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md hover:bg-slate-800"
       style={{ zIndex: 450, position: 'absolute', top: 12, right: 12 }}
     >
       <Maximize2 className="h-3.5 w-3.5 text-emerald-400" />
-      <span>Fit bounds</span>
+      <span>Fit</span>
     </button>
   );
 };
 
-function makeStopIcon(num: number, color: string, dimmed: boolean) {
+function makeStopIcon(num: number, color: string, focused: boolean, dimmed: boolean) {
+  const size = focused ? 26 : 21;
   return L.divIcon({
     className: 'fm-pin-icon',
     html: `<div style="
-      width:24px;height:24px;border-radius:999px;
+      width:${size}px;height:${size}px;border-radius:999px;
       background:${color};color:#fff;
       border:2px solid #ffffff;
-      font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;
+      font-family:'JetBrains Mono',monospace;font-size:${focused ? 11 : 10}px;font-weight:800;
       display:flex;align-items:center;justify-content:center;
-      box-shadow:0 3px 10px rgba(0,0,0,0.45);
-      opacity:${dimmed ? 0.3 : 1};
+      box-shadow:0 3px 10px rgba(0,0,0,0.4);
+      opacity:${dimmed ? 0.16 : 1};
     ">${num}</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
 }
 
 function makeDepotIcon(label: string, active: boolean) {
-  const bg = active ? '#F59E0B' : '#64748B';
+  const bg = active ? '#0F172A' : '#475569';
+  const ring = active ? '#F59E0B' : '#94A3B8';
   return L.divIcon({
     className: 'fm-pin-icon',
     html: `<div style="
-      padding:3px 7px;border-radius:7px;
-      background:${bg};color:#080c15;
-      border:2px solid #ffffff;
-      font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;
-      box-shadow:0 4px 12px rgba(0,0,0,0.45);
-      white-space:nowrap;
-    ">${label}</div>`,
-    iconSize: [52, 22],
-    iconAnchor: [26, 11],
+      padding:3px 8px;border-radius:8px;
+      background:${bg};color:#FFFFFF;
+      border:2.5px solid ${ring};
+      font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:900;
+      box-shadow:0 4px 14px rgba(0,0,0,0.55);
+      white-space:nowrap;letter-spacing:0.5px;
+    ">HUB ${label.replace(/^D-?/i, '')}</div>`,
+    iconSize: [58, 24],
+    iconAnchor: [29, 12],
   });
 }
 
@@ -103,11 +108,25 @@ function makeDotIcon(bg: string, size = 14) {
     className: 'fm-pin-icon',
     html: `<div style="
       width:${size}px;height:${size}px;border-radius:999px;
-      background:${bg};border:2px solid #fff;
-      box-shadow:0 2px 8px rgba(0,0,0,0.4);
+      background:${bg};border:2.5px solid #fff;
+      box-shadow:0 2px 10px rgba(0,0,0,0.45);
     "></div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
+  });
+}
+
+function makeAlertIcon() {
+  return L.divIcon({
+    className: 'fm-pin-icon',
+    html: `<div style="
+      width:20px;height:20px;transform:rotate(45deg);
+      background:#F59E0B;border:2px solid #0F172A;border-radius:3px;
+      display:flex;align-items:center;justify-content:center;
+      box-shadow:0 3px 10px rgba(0,0,0,0.5);
+    "><span style="transform:rotate(-45deg);font-size:11px;font-weight:900;color:#0F172A;">!</span></div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
   });
 }
 
@@ -120,7 +139,8 @@ export const RouteMap: React.FC<Props> = ({
   alerts = [],
   onSelectVehicle,
 }) => {
-  const [mapStyle, setMapStyle] = useState<'dark' | 'street'>('dark');
+  // Default to crisp Street Map so road names & coastal geography are crystal clear!
+  const [mapStyle, setMapStyle] = useState<'street' | 'dark'>('street');
 
   const center: [number, number] = depots.length
     ? [
@@ -137,34 +157,45 @@ export const RouteMap: React.FC<Props> = ({
     return pts;
   }, [depots, shipments, routes]);
 
-  const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const activeRoutePoints = useMemo<[number, number][]>(() => {
+    if (!selectedVehicleId) return allPoints;
+    const rt = routes.find((r) => r.vehicle_id === selectedVehicleId);
+    if (!rt) return allPoints;
+    return [
+      [rt.depot_lat, rt.depot_lon],
+      ...rt.stops.map((s) => [s.lat, s.lon] as [number, number]),
+    ];
+  }, [selectedVehicleId, routes, allPoints]);
 
   return (
-    <div className="relative h-[490px] sm:h-[530px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1424]">
+    <div className="relative h-[500px] sm:h-[540px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1424]">
       <MapContainer center={center} zoom={11} className="h-full w-full" scrollWheelZoom>
         <TileLayer
           key={mapStyle}
           attribution='&copy; OpenStreetMap contributors'
-          url={tileUrl}
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           className={mapStyle === 'dark' ? 'fm-osm-tiles-dark' : ''}
         />
 
-        <MapController points={allPoints} />
+        <MapController points={activeRoutePoints} />
 
         {/* Map style toggle */}
         <button
           type="button"
           onClick={() => setMapStyle((s) => (s === 'dark' ? 'street' : 'dark'))}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#101624]/95 px-2.5 py-1.5 text-[11px] font-semibold text-slate-100 shadow-md backdrop-blur-sm hover:bg-slate-800"
-          style={{ zIndex: 450, position: 'absolute', top: 12, right: 108 }}
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#0b1222]/92 px-3 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md hover:bg-slate-800"
+          style={{ zIndex: 450, position: 'absolute', top: 12, right: 78 }}
         >
           <Layers className="h-3.5 w-3.5 text-sky-400" />
-          <span>{mapStyle === 'dark' ? 'Street Map' : 'Dark Map'}</span>
+          <span>{mapStyle === 'street' ? 'Dark' : 'Street'}</span>
         </button>
 
+        {/* Routes */}
         {routes.map((rt, idx) => {
           const color = ROUTE_COLORS[idx % ROUTE_COLORS.length];
-          const isSelected = !selectedVehicleId || selectedVehicleId === rt.vehicle_id;
+          const isAll = !selectedVehicleId;
+          const isFocused = selectedVehicleId === rt.vehicle_id;
+          const dimmed = !isAll && !isFocused;
           const positions =
             rt.polyline && rt.polyline.length > 1
               ? rt.polyline
@@ -180,30 +211,34 @@ export const RouteMap: React.FC<Props> = ({
                 positions={positions}
                 pathOptions={{
                   color,
-                  weight: isSelected ? 4 : 2,
-                  opacity: isSelected ? 0.88 : 0.18,
+                  weight: isFocused ? 5.5 : 3.5,
+                  opacity: dimmed ? 0.14 : isFocused ? 0.96 : 0.78,
                 }}
                 eventHandlers={{
-                  click: () => onSelectVehicle(selectedVehicleId === rt.vehicle_id ? null : rt.vehicle_id),
+                  click: () => onSelectVehicle(isFocused ? null : rt.vehicle_id),
                 }}
               />
-              {isSelected && (
+
+              {/* Show animated white flow ONLY on a focused single truck to keep map noise-free! */}
+              {isFocused && (
                 <Polyline
                   positions={positions}
                   pathOptions={{
                     color: '#FFFFFF',
-                    weight: 1.5,
-                    opacity: 0.65,
-                    dashArray: '6 18',
+                    weight: 2,
+                    opacity: 0.9,
+                    dashArray: '8 14',
                     className: 'fm-route-flow',
                   }}
                 />
               )}
+
               {rt.stops.map((st, sIdx) => (
                 <Marker
                   key={st.shipment_id}
                   position={[st.lat, st.lon]}
-                  icon={makeStopIcon(sIdx + 1, color, !isSelected)}
+                  icon={makeStopIcon(sIdx + 1, color, isFocused, dimmed)}
+                  zIndexOffset={isFocused ? 500 : dimmed ? 0 : 100}
                 >
                   <Tooltip direction="top" offset={[0, -10]}>
                     <span className="text-xs font-semibold">
@@ -214,7 +249,7 @@ export const RouteMap: React.FC<Props> = ({
                     <div className="text-xs text-slate-900 space-y-0.5">
                       <div className="font-bold">{st.shipment_id} — {st.customer_name}</div>
                       <div>Truck: <b>{rt.vehicle_id}</b> | Stop #{sIdx + 1}</div>
-                      <div>Weight: {st.weight_kg} kg | Vol: {st.volume_m3} m³</div>
+                      <div>Load: {st.weight_kg} kg | {st.volume_m3} m³</div>
                       <div>Priority: {st.priority} | Leg: {st.leg_km} km</div>
                     </div>
                   </Popup>
@@ -224,49 +259,101 @@ export const RouteMap: React.FC<Props> = ({
           );
         })}
 
+        {/* Pending orders before optimization */}
         {routes.length === 0 &&
           shipments.map((s) => (
-            <Marker key={s.id} position={[s.lat, s.lon]} icon={makeDotIcon('#64748B', 11)}>
+            <Marker key={s.id} position={[s.lat, s.lon]} icon={makeDotIcon('#2563EB', 11)}>
               <Tooltip>{s.id}: {s.customer_name} ({s.weight_kg} kg)</Tooltip>
             </Marker>
           ))}
 
+        {/* Unassigned orders (clear red dot) */}
         {shipments
           .filter((s) => unassignedIds.includes(s.id))
           .map((s) => (
-            <Marker key={`un-${s.id}`} position={[s.lat, s.lon]} icon={makeDotIcon('#EF4444', 15)}>
+            <Marker key={`un-${s.id}`} position={[s.lat, s.lon]} icon={makeDotIcon('#EF4444', 15)} zIndexOffset={600}>
               <Tooltip>UNASSIGNED: {s.id} ({s.customer_name})</Tooltip>
             </Marker>
           ))}
 
+        {/* Approved Road Alerts (distinct amber diamond !) */}
         {alerts
           .filter((a) => a.approved)
           .map((a) => (
-            <Marker key={`alr-${a.id}`} position={[a.lat, a.lon]} icon={makeDotIcon('#F59E0B', 16)}>
-              <Tooltip direction="top">⚠ {a.area}: {a.title}</Tooltip>
+            <Marker key={`alr-${a.id}`} position={[a.lat, a.lon]} icon={makeAlertIcon()} zIndexOffset={700}>
+              <Tooltip direction="top">Alert · {a.area}: {a.title}</Tooltip>
             </Marker>
           ))}
 
+        {/* Depots / Hubs (distinct navy-and-amber pill) */}
         {depots.map((d) => (
-          <Marker key={d.id} position={[d.lat, d.lon]} icon={makeDepotIcon(d.id, d.active)}>
+          <Marker key={d.id} position={[d.lat, d.lon]} icon={makeDepotIcon(d.id, d.active)} zIndexOffset={800}>
             <Popup>
               <div className="text-xs text-slate-900">
                 <div className="font-bold">{d.name}</div>
-                <div>{d.area} | Status: {d.active ? 'OPEN' : 'CLOSED'}</div>
+                <div>{d.area} · {d.active ? 'OPEN' : 'CLOSED'}</div>
               </div>
             </Popup>
           </Marker>
         ))}
       </MapContainer>
 
-      {/* Compact non-overlapping Legend */}
+      {/* Top-Left Clickable Truck Filter Bar (tap 1 truck to isolate its route clearly!) */}
+      {routes.length > 0 && (
+        <div
+          className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto fm-no-scrollbar max-w-[68%] rounded-xl border border-slate-700/80 bg-[#0b1222]/92 p-1.5 shadow-lg backdrop-blur-md"
+          style={{ position: 'absolute', left: 12, top: 12, zIndex: 450 }}
+        >
+          <button
+            type="button"
+            onClick={() => onSelectVehicle(null)}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+              !selectedVehicleId
+                ? 'bg-white text-slate-900'
+                : 'text-slate-300 hover:bg-white/10'
+            }`}
+          >
+            All ({routes.length})
+          </button>
+          {routes.map((rt, idx) => {
+            const color = ROUTE_COLORS[idx % ROUTE_COLORS.length];
+            const active = selectedVehicleId === rt.vehicle_id;
+            return (
+              <button
+                key={rt.vehicle_id}
+                type="button"
+                onClick={() => onSelectVehicle(active ? null : rt.vehicle_id)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                  active
+                    ? 'bg-white text-slate-900 shadow'
+                    : 'text-slate-200 hover:bg-white/10'
+                }`}
+              >
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: color }} />
+                {rt.vehicle_id}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Clear Shape-Coded Bottom Legend */}
       <div
-        className="pointer-events-none flex flex-wrap items-center gap-3 rounded-xl border border-slate-700 bg-[#101624]/95 px-3 py-1.5 text-[11px] font-medium text-slate-200 shadow-md backdrop-blur-sm"
+        className="pointer-events-none flex flex-wrap items-center gap-3.5 rounded-xl border border-slate-700/80 bg-[#0b1222]/92 px-3 py-1.5 text-[11px] font-semibold text-slate-200 shadow-lg backdrop-blur-md"
         style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 450 }}
       >
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B] border border-white" /> Hub</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#3B82F6] border border-white" /> Stop #</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#EF4444] border border-white" /> Unassigned</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded-[3px] bg-[#0F172A] border-2 border-[#F59E0B]" /> Hub
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded-full bg-[#2563EB] border-2 border-white" /> Stop #
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded-full bg-[#EF4444] border-2 border-white" /> Unassigned
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rotate-45 bg-[#F59E0B] border border-[#0F172A]" /> Alert
+        </span>
       </div>
     </div>
   );
