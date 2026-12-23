@@ -89,7 +89,7 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
         preload="auto"
         onTimeUpdate={handleTimeUpdate}
         onEnded={goToCinematic}
-        className="w-full h-full object-cover"
+        className="w-full h-full object-contain sm:object-cover bg-black"
       />
 
       {/* Guaranteed Audio Unlock Curtain (one click unlocks Stage 1 + Stage 2 audio!) */}
@@ -117,7 +117,7 @@ export const OpeningStory: React.FC<OpeningStoryProps> = ({ onEnter }) => {
       )}
 
       {/* Top-right compact controls */}
-      <div className="fixed top-4 right-4 z-[9999] flex flex-wrap items-center justify-end gap-2">
+      <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-[9999] flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 max-w-[92vw]">
         {started && (
           <>
             <button

@@ -93,7 +93,7 @@ const MiniVanSvg: React.FC<{
     >
       Van {num} · {label}
     </span>
-    <svg viewBox="0 0 92 40" className="w-[78px] sm:w-[88px] h-auto block drop-shadow-sm" aria-hidden="true">
+    <svg viewBox="0 0 92 40" className="w-[62px] sm:w-[86px] h-auto block drop-shadow-sm" aria-hidden="true">
       <rect x="4" y="5" width="52" height="25" rx="4" fill="#FFFFFF" stroke={color} strokeWidth="2" />
       <rect x="4" y="21" width="52" height="5" fill={color} />
       <text x="30" y="18" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0F172A">
@@ -221,9 +221,9 @@ export const ConvoyAuth: React.FC<ConvoyAuthProps> = ({ demoAccounts, onSignIn, 
   ];
 
   return (
-    <div className="h-[100dvh] w-full bg-gradient-to-br from-[#F8FAFC] to-[#EFF6FF] text-slate-900 flex flex-col justify-between px-4 sm:px-8 py-3 overflow-hidden">
+    <div className="min-h-[100dvh] lg:h-[100dvh] w-full bg-gradient-to-br from-[#F8FAFC] to-[#EFF6FF] text-slate-900 flex flex-col justify-between gap-3 px-3 sm:px-8 py-3 overflow-x-hidden overflow-y-auto lg:overflow-hidden">
       {/* Header */}
-      <header className="w-full max-w-6xl mx-auto flex items-center justify-between shrink-0">
+      <header className="w-full max-w-6xl mx-auto flex items-center justify-between shrink-0 relative z-20 pb-1">
         <div className="flex items-center gap-2.5">
           <img src="/fleetmind-logo.png" alt="FleetMind" className="w-9 h-9 rounded-full object-cover shadow-md ring-1 ring-amber-400/50" />
           <span className="font-black text-xl tracking-tight text-[#0F172A]">
@@ -243,12 +243,12 @@ export const ConvoyAuth: React.FC<ConvoyAuthProps> = ({ demoAccounts, onSignIn, 
       <main className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-center gap-3 min-h-0">
         {/* TOP LANE (Sign Up): LOADING & STAGING LANE */}
         {mode === 'signup' && (
-          <div className="space-y-1 shrink-0">
+          <div className="space-y-1 shrink-0 pt-2">
             <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-500 px-1">
               <span>Loading &amp; Staging Lane</span>
               <span>{waitingCount} Waiting</span>
             </div>
-            <div className="flex items-end justify-start gap-4 px-3 h-[68px] overflow-hidden">
+            <div className="flex items-end justify-start gap-2 sm:gap-4 px-2 min-h-[60px] sm:min-h-[68px] overflow-x-auto fm-no-scrollbar">
               {[0, 1, 2].map((idx) => {
                 const v = vanMeta[idx];
                 if (done[idx]) return null;
@@ -437,7 +437,7 @@ export const ConvoyAuth: React.FC<ConvoyAuthProps> = ({ demoAccounts, onSignIn, 
               <span className="text-emerald-700">Ready Convoy Lane</span>
               <span>{loadedCount}/3 Loaded</span>
             </div>
-            <div className="flex items-end justify-end gap-3 sm:gap-5 px-3 h-[68px] overflow-hidden">
+            <div className="flex items-end justify-end gap-2 sm:gap-5 px-2 min-h-[60px] sm:min-h-[68px] overflow-x-auto fm-no-scrollbar">
               {vanMeta.map((v, idx) =>
                 done[idx] ? (
                   <MiniVanSvg
