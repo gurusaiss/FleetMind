@@ -41,6 +41,7 @@ import { CardBoundaryTrucks } from './components/CardBoundaryTrucks';
 import { LogisticsScene } from './components/LogisticsScene';
 import { OfflineSosPanel } from './components/OfflineSosPanel';
 import { OpeningStory } from './components/OpeningStory';
+import { ReturnLoadKeyTest } from './components/ReturnLoadKeyTest';
 import { RouteMap } from './components/RouteMap';
 import type {
   BenchmarkResult,
@@ -950,6 +951,9 @@ export default function App() {
                   <p className="text-[11px] text-slate-400">Offline SOS • Rescue</p>
                 </button>
               </div>
+
+              {/* Interactive Return-Load Constraint Proof (S1->S2 FAIL vs S2->S1 PASS) */}
+              <ReturnLoadKeyTest />
 
               {activePlan && (
                 <div className="grid lg:grid-cols-12 gap-5">
