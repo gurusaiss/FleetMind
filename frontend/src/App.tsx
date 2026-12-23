@@ -767,15 +767,35 @@ export default function App() {
                 </div>
               </button>
 
-              {/* Single Innovative Command Launcher (replaces BOTH sidebar AND tab bars!) */}
+              {/* Single-row always-visible clean 1-word tabs (no Ctrl+K needed, no double bars!) */}
+              <nav className="hidden xl:flex items-center gap-1 ml-2 bg-[#0d1526]/90 border border-slate-800 rounded-full p-1">
+                {navItems.map((n) => {
+                  const active = tab === n.id;
+                  return (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => setTab(n.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition ${
+                        active
+                          ? 'bg-emerald-500 text-[#041d11] shadow-[0_0_16px_rgba(16,185,129,0.4)]'
+                          : 'text-slate-300 hover:text-white hover:bg-white/10'
+                      }`}
+                    >
+                      {n.label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Compact menu trigger only on smaller screens */}
               <button
                 type="button"
                 onClick={() => setNavOpen(true)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#101829] hover:bg-[#17233b] border border-slate-700/80 hover:border-amber-400/50 text-xs font-bold text-white shadow-lg transition"
+                className="xl:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#101829] hover:bg-[#17233b] border border-slate-700/80 text-xs font-bold text-white"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 <span>{navItems.find((n) => n.id === tab)?.label || 'Menu'}</span>
-                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">Ctrl K</span>
               </button>
 
               <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/90 border border-slate-800 text-slate-300">
